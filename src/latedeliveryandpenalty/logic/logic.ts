@@ -26,6 +26,15 @@ function durationToDays(duration: IDuration): number {
     }
 }
 
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+const MS_PER_UNIT: Record<string, number> = {
+    seconds: 1000,
+    minutes: 1000 * 60,
+    hours: 1000 * 60 * 60,
+    days: MS_PER_DAY,
+    weeks: MS_PER_DAY * 7,
+};
+
 function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmount {
     return {
         $class: 'org.accordproject.money@0.3.0.MonetaryAmount',
@@ -58,9 +67,14 @@ class LateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
         }
 
         const diffMs = now.getTime() - agreed.getTime();
-        const diffDays = diffMs / (1000 * 60 * 60 * 24);
+        const diffDays = diffMs / MS_PER_DAY;
+        const unitMs = MS_PER_UNIT[data.fractionalPart];
+        if (!unitMs) {
+            throw new Error(`Unsupported fractionalPart unit: ${data.fractionalPart}`);
+        }
+        const chargeableDays = (Math.ceil(diffMs / unitMs) * unitMs) / MS_PER_DAY;
         const penaltyDurationDays = durationToDays(data.penaltyDuration);
-        const diffRatio = diffDays / penaltyDurationDays;
+        const diffRatio = chargeableDays / penaltyDurationDays;
         const goodsValue = request.goodsValue.doubleValue;
         const penalty = diffRatio * (data.penaltyPercentage / 100.0) * goodsValue;
         const cap = (data.capPercentage / 100.0) * goodsValue;
