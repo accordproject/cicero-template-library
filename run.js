@@ -30,6 +30,10 @@ const uuidv1 = require('uuid/v1');
 const semver = require('semver');
 const LZString = require('lz-string');
 const pLimit = require('p-limit');
+const {
+    ArchiveMetadataError,
+    validateArchiveMetadata,
+} = require('./archive-metadata');
 
 const BUILD_CONCURRENCY = Number(process.env.BUILD_CONCURRENCY) || 8;
 
@@ -146,7 +150,12 @@ nunjucks.configure('./views', {
         }
     }
     catch (err) {
-        console.log(err);
+        if (err instanceof ArchiveMetadataError) {
+            console.error(err.message);
+            process.exitCode = 1;
+        } else {
+            console.log(err);
+        }
     }
 })();
 
@@ -307,6 +316,20 @@ async function buildTemplates(preProcessor, postProcessor, selectedTemplate) {
     }));
 
     const results = (await Promise.all(tasks)).filter(Boolean);
+
+    // Validate both archive variants before merging current template entries.
+    // Historical entries carried forward from the old index are not rebuilt.
+    for (const r of results) {
+        const identifier = r.template.getIdentifier();
+        validateArchiveMetadata(
+            path.join(archiveDir, `${identifier}.cta`),
+            r.indexData.ciceroVersion
+        );
+        validateArchiveMetadata(
+            path.join(archiveDir, `${identifier}-cicero.cta`),
+            r.indexData.ciceroVersion
+        );
+    }
 
     // Merge per-template index data serially so write order is deterministic.
     for (const r of results) {
