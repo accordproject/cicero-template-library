@@ -9,6 +9,9 @@
 import SimpleLateDeliveryAndPenaltyLogic from './logic';
 import { ITemplateModel, ISimpleLateDeliveryAndPenaltyRequest } from './generated/org.accordproject.simplelatedeliveryandpenalty@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('SimpleLateDeliveryAndPenaltyLogic', () => {
     let logic: SimpleLateDeliveryAndPenaltyLogic;
     let model: ITemplateModel;
@@ -38,7 +41,7 @@ describe('SimpleLateDeliveryAndPenaltyLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeGreaterThan(0);
             expect(result.result.penalty.currencyCode).toBe('USD');
             expect(result.events).toHaveLength(1);
@@ -53,7 +56,7 @@ describe('SimpleLateDeliveryAndPenaltyLogic', () => {
                 agreedDelivery: futureDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow();
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow();
         });
     });
 });

@@ -16,11 +16,10 @@ interface IDocuSignEnvelopeInformation {
     envelopeStatus: IEnvelopeStatus;
 }
 
-// @ts-expect-error EngineResponse is imported by the runtime
 interface DocuSignConnectResponse extends EngineResponse<IDocuSignEnvelopeCounterState> {
     result: IMyResponse;
-    state: object;
-    events: object[];
+    state: IDocuSignEnvelopeCounterState;
+    events: IDocuSignNotificationEvent[];
 }
 
 // @ts-ignore TemplateLogic is imported by the runtime
@@ -41,10 +40,12 @@ class DocuSignConnectLogic extends TemplateLogic<ITemplateModel, IDocuSignEnvelo
         return `Have received ${counter} contracts with status ${status}`;
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IDocuSignEnvelopeInformation,
-        state: IDocuSignEnvelopeCounterState
+        state: IDocuSignEnvelopeCounterState,
+        now: string
     ): Promise<DocuSignConnectResponse> {
         const requestStatus = request.envelopeStatus.status;
         const contractStatus = data.status as string;
@@ -54,7 +55,7 @@ class DocuSignConnectLogic extends TemplateLogic<ITemplateModel, IDocuSignEnvelo
             return {
                 result: {
                     $class: 'org.accordproject.docusignconnect@0.1.0.MyResponse',
-                    $timestamp: new Date().toISOString(),
+                    $timestamp: now,
                     output: this.buildMessage(state.counter, contractStatus),
                     counter: state.counter
                 },
@@ -75,7 +76,7 @@ class DocuSignConnectLogic extends TemplateLogic<ITemplateModel, IDocuSignEnvelo
 
         const event: IDocuSignNotificationEvent = {
             $class: 'org.accordproject.docusignconnect@0.1.0.DocuSignNotificationEvent',
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             title: `Contracts with status ${contractStatus}`,
             message: this.buildMessage(newCounter, contractStatus)
         };
@@ -83,7 +84,7 @@ class DocuSignConnectLogic extends TemplateLogic<ITemplateModel, IDocuSignEnvelo
         return {
             result: {
                 $class: 'org.accordproject.docusignconnect@0.1.0.MyResponse',
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 output: this.buildMessage(newCounter, contractStatus),
                 counter: newCounter
             },

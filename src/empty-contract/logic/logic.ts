@@ -6,10 +6,11 @@ type EmptyContractResponse = {
 
 // @ts-ignore
 class EmptyContractLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IEmptyRequest): Promise<EmptyContractResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IEmptyRequest, _state: unknown, now: string): Promise<EmptyContractResponse> {
         return {
             result: {
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 $class: 'org.accordproject.emptycontract@0.1.0.EmptyResponse'
             }
         };

@@ -15,11 +15,10 @@ const ContractStatus = {
     Fulfilled: 'Fulfilled' as IInstallmentSaleState['status'],
 };
 
-// @ts-expect-error EngineResponse is imported by the runtime
 interface InstallmentSaleContractResponse extends EngineResponse<IInstallmentSaleState> {
     result: IBalance;
-    state: object;
-    events: object[];
+    state: IInstallmentSaleState;
+    events: IInstallmentSalePaymentEvent[];
 }
 
 function roundn(x: number, n: number): number {
@@ -63,15 +62,17 @@ class InstallmentSaleLogic extends TemplateLogic<ITemplateModel, IInstallmentSal
         };
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IInstallment | IClosingPayment,
-        state: IInstallmentSaleState
+        state: IInstallmentSaleState,
+        now: string
     ): Promise<InstallmentSaleContractResponse> {
         if (request.$class === `${NS}.Installment`) {
-            return this.payInstallment(data, request as IInstallment, state);
+            return this.payInstallment(data, request as IInstallment, state, now);
         } else if (request.$class === `${NS}.ClosingPayment`) {
-            return this.payLastInstallment(data, request as IClosingPayment, state);
+            return this.payLastInstallment(data, request as IClosingPayment, state, now);
         } else {
             throw new Error(`Unknown request type: ${request.$class}`);
         }
@@ -80,7 +81,8 @@ class InstallmentSaleLogic extends TemplateLogic<ITemplateModel, IInstallmentSal
     private async payInstallment(
         data: ITemplateModel,
         request: IInstallment,
-        state: IInstallmentSaleState
+        state: IInstallmentSaleState,
+        now: string
     ): Promise<InstallmentSaleContractResponse> {
         assertCurrency(data.INITIAL_DUE.currencyCode, [
             data.TOTAL_DUE_BEFORE_CLOSING,
@@ -121,7 +123,7 @@ class InstallmentSaleLogic extends TemplateLogic<ITemplateModel, IInstallmentSal
 
         const event: IInstallmentSalePaymentEvent = {
             $class: `${NS}.InstallmentSalePaymentEvent`,
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             amount: request.amount,
             description: `${data.BUYER} should pay installment to ${data.SELLER}`
         };
@@ -132,7 +134,7 @@ class InstallmentSaleLogic extends TemplateLogic<ITemplateModel, IInstallmentSal
                 balanceCurrency: request.amount.currencyCode,
                 total_paid,
                 totalPaidCurrency: request.amount.currencyCode,
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 $class: `${NS}.Balance`
             },
             state: newState,
@@ -143,7 +145,8 @@ class InstallmentSaleLogic extends TemplateLogic<ITemplateModel, IInstallmentSal
     private async payLastInstallment(
         data: ITemplateModel,
         request: IClosingPayment,
-        state: IInstallmentSaleState
+        state: IInstallmentSaleState,
+        now: string
     ): Promise<InstallmentSaleContractResponse> {
         assertCurrency(data.INITIAL_DUE.currencyCode, [
             data.TOTAL_DUE_BEFORE_CLOSING,
@@ -175,7 +178,7 @@ class InstallmentSaleLogic extends TemplateLogic<ITemplateModel, IInstallmentSal
 
         const event: IInstallmentSalePaymentEvent = {
             $class: `${NS}.InstallmentSalePaymentEvent`,
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             amount: request.amount,
             description: `${data.BUYER} should pay installment to ${data.SELLER}`
         };
@@ -186,7 +189,7 @@ class InstallmentSaleLogic extends TemplateLogic<ITemplateModel, IInstallmentSal
                 balanceCurrency: request.amount.currencyCode,
                 total_paid,
                 totalPaidCurrency: request.amount.currencyCode,
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 $class: `${NS}.Balance`
             },
             state: newState,

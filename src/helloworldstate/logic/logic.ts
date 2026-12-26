@@ -7,11 +7,10 @@ interface IHelloWorldState {
     counter: number;
 }
 
-// @ts-expect-error EngineResponse is injected by the runtime
 interface HelloWorldStateEngineResponse extends EngineResponse<IHelloWorldState> {
     result: IMyResponse;
-    state: object;
-    events: object[];
+    state: IHelloWorldState;
+    events: never[];
 }
 
 // @ts-ignore TemplateLogic is injected by the runtime
@@ -28,17 +27,18 @@ class HelloWorldStateLogic extends TemplateLogic<ITemplateModel, IHelloWorldStat
         };
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IMyRequest,
-        state: IHelloWorldState
+        state: IHelloWorldState,
+        now: string
     ): Promise<HelloWorldStateEngineResponse> {
-        const now = new Date();
         const currentCounter = state.counter;
         return {
             result: {
                 $class: 'org.accordproject.helloworldstate@0.1.0.MyResponse',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 output: `Hello ${data.name} ${request.input}(${currentCounter})`,
             },
             state: {

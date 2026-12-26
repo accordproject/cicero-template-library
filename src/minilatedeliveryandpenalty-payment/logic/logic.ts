@@ -4,7 +4,7 @@ import { IMonetaryAmount, CurrencyCode } from './generated/org.accordproject.mon
 
 type MiniLateDeliveryPaymentResponse = {
     result: ILateResponse;
-    events: object[];
+    events: IPaymentObligationEvent[];
 };
 
 function durationToDays(duration: IDuration): number {
@@ -26,10 +26,10 @@ function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmo
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class MiniLateDeliveryAndPenaltyPaymentLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: ILateRequest): Promise<MiniLateDeliveryPaymentResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: ILateRequest, _state: unknown, now: string): Promise<MiniLateDeliveryPaymentResponse> {
         const agreed = new Date(request.agreedDelivery);
         const delivery = new Date(request.deliveredAt);
-        const now = new Date();
 
         if (delivery <= agreed) {
             throw new Error('Cannot exercise late delivery before delivery date');
@@ -48,7 +48,7 @@ class MiniLateDeliveryAndPenaltyPaymentLogic extends TemplateLogic<ITemplateMode
 
         const event: IPaymentObligationEvent = {
             $class: 'org.accordproject.minilatedeliveryandpenaltypayment@0.2.0.PaymentObligationEvent',
-            $timestamp: now.toISOString(),
+            $timestamp: now,
             amount: cappedPenaltyAmount,
             description: `${data.seller} should pay penalty amount to ${data.buyer}`,
         };
@@ -56,7 +56,7 @@ class MiniLateDeliveryAndPenaltyPaymentLogic extends TemplateLogic<ITemplateMode
         return {
             result: {
                 $class: 'org.accordproject.minilatedeliveryandpenaltypayment@0.2.0.LateResponse',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 penalty: cappedPenaltyAmount,
                 buyerMayTerminate,
             },

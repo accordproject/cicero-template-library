@@ -8,11 +8,10 @@ import {
     IPaymentObligationEvent,
 } from './generated/org.accordproject.paymentuponssignature@0.2.0';
 
-// @ts-expect-error EngineResponse is injected by the runtime
 interface PaymentUponSignatureEngineResponse extends EngineResponse<IPaymentUponSignatureState> {
     result: IContractSignedResponse | IPaymentReceivedResponse;
-    state: object;
-    events: object[];
+    state: IPaymentUponSignatureState;
+    events: IPaymentObligationEvent[];
 }
 
 // @ts-ignore TemplateLogic is injected by the runtime
@@ -29,12 +28,13 @@ class PaymentUponSignatureLogic extends TemplateLogic<ITemplateModel, IPaymentUp
         };
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IContractSigned | IPaymentReceived,
-        state: IPaymentUponSignatureState
+        state: IPaymentUponSignatureState,
+        now: string
     ): Promise<PaymentUponSignatureEngineResponse> {
-        const now = new Date();
         const requestClass = (request as any).$class;
 
         if (requestClass.endsWith('.ContractSigned')) {
@@ -43,12 +43,12 @@ class PaymentUponSignatureLogic extends TemplateLogic<ITemplateModel, IPaymentUp
             }
             const event: IPaymentObligationEvent = {
                 $class: 'org.accordproject.paymentuponssignature@0.2.0.PaymentObligationEvent',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 amount: data.amount,
                 description: `${data.buyer} should pay contract amount to ${data.seller}`,
             };
             return {
-                result: { $class: 'org.accordproject.paymentuponssignature@0.2.0.ContractSignedResponse', $timestamp: now.toISOString() },
+                result: { $class: 'org.accordproject.paymentuponssignature@0.2.0.ContractSignedResponse', $timestamp: now },
                 state: { $class: 'org.accordproject.paymentuponssignature@0.2.0.PaymentUponSignatureState', $identifier: state.$identifier, status: 'OBLIGATION_EMITTED' },
                 events: [event],
             };
@@ -57,7 +57,7 @@ class PaymentUponSignatureLogic extends TemplateLogic<ITemplateModel, IPaymentUp
                 throw new Error("Either a payment obligation hasn't yet been emitted or payment has already been received.");
             }
             return {
-                result: { $class: 'org.accordproject.paymentuponssignature@0.2.0.PaymentReceivedResponse', $timestamp: now.toISOString() },
+                result: { $class: 'org.accordproject.paymentuponssignature@0.2.0.PaymentReceivedResponse', $timestamp: now },
                 state: { $class: 'org.accordproject.paymentuponssignature@0.2.0.PaymentUponSignatureState', $identifier: state.$identifier, status: 'COMPLETED' },
                 events: [],
             };

@@ -14,6 +14,9 @@ import { ITemplateModel, IProperyInspection } from './generated/org.accordprojec
 
 const NS = 'org.accordproject.rentaldeposit@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('RentalDepositLogic', () => {
     let logic: RentalDepositLogic;
     let model: ITemplateModel;
@@ -44,7 +47,7 @@ describe('RentalDepositLogic', () => {
                 $timestamp: new Date(),
                 penalties: []
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', `${NS}.PropertyInspectionResponse`);
             expect(result.result.balance.doubleValue).toBe(2500.0);
@@ -69,7 +72,7 @@ describe('RentalDepositLogic', () => {
                     }
                 ]
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.balance.doubleValue).toBe(1050.0);
         });
@@ -86,7 +89,7 @@ describe('RentalDepositLogic', () => {
                     }
                 ]
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.events).toHaveLength(1);
             expect((result.events[0] as any).amount.doubleValue).toBe(2000.0);

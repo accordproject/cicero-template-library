@@ -13,6 +13,9 @@ declare global {
 import MiniLateDeliveryAndPenaltyCappedLogic from './logic';
 import { ITemplateModel, ILateRequest } from './generated/org.accordproject.minilatedeliveryandpenaltycapped@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('MiniLateDeliveryAndPenaltyCappedLogic', () => {
     let logic: MiniLateDeliveryAndPenaltyCappedLogic;
     let model: ITemplateModel;
@@ -43,7 +46,7 @@ describe('MiniLateDeliveryAndPenaltyCappedLogic', () => {
                 deliveredAt: delivered,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             // penalty = 14/7 * 10.5% * 1000 = 210, cap = 55% * 1000 = 550
             expect(result.result.penalty.doubleValue).toBeCloseTo(210, 5);
         });
@@ -59,7 +62,7 @@ describe('MiniLateDeliveryAndPenaltyCappedLogic', () => {
                 deliveredAt: delivered,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeCloseTo(10, 5); // capped at 1% of 1000
         });
     });

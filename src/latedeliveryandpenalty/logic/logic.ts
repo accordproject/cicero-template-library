@@ -4,7 +4,7 @@ import type { IMonetaryAmount, CurrencyCode } from './generated/org.accordprojec
 
 type LateDeliveryAndPenaltyResult = {
     result: ILateDeliveryAndPenaltyResponse;
-    events: object[];
+    events: IPaymentObligationEvent[];
 };
 
 type DurationUnit = IDuration['unit'];
@@ -36,12 +36,13 @@ function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmo
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class LateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: ILateDeliveryAndPenaltyRequest): Promise<LateDeliveryAndPenaltyResult> {
-        const now = new Date();
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: ILateDeliveryAndPenaltyRequest, _state: unknown, now: string): Promise<LateDeliveryAndPenaltyResult> {
+        const currentTime = new Date(now);
         const agreed = new Date(request.agreedDelivery);
         const currencyCode = request.goodsValue.currencyCode;
 
-        if (agreed >= now) {
+        if (agreed >= currentTime) {
             throw new Error('Cannot exercise late delivery before delivery date');
         }
 
@@ -49,7 +50,7 @@ class LateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
             return {
                 result: {
                     $class: 'org.accordproject.latedeliveryandpenalty@0.2.0.LateDeliveryAndPenaltyResponse',
-                    $timestamp: now.toISOString(),
+                    $timestamp: now,
                     penalty: monetary(0, currencyCode),
                     buyerMayTerminate: true,
                 },
@@ -57,7 +58,7 @@ class LateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
             };
         }
 
-        const diffMs = now.getTime() - agreed.getTime();
+        const diffMs = currentTime.getTime() - agreed.getTime();
         const diffDays = diffMs / (1000 * 60 * 60 * 24);
         const penaltyDurationDays = durationToDays(data.penaltyDuration);
         const diffRatio = diffDays / penaltyDurationDays;
@@ -71,7 +72,7 @@ class LateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
 
         const event: IPaymentObligationEvent = {
             $class: 'org.accordproject.latedeliveryandpenalty@0.2.0.PaymentObligationEvent',
-            $timestamp: now.toISOString(),
+            $timestamp: now,
             amount: cappedAmount,
             description: `${data.seller} should pay penalty amount to ${data.buyer}`,
         };
@@ -79,7 +80,7 @@ class LateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 $class: 'org.accordproject.latedeliveryandpenalty@0.2.0.LateDeliveryAndPenaltyResponse',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 penalty: cappedAmount,
                 buyerMayTerminate,
             },

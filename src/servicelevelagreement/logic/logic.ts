@@ -9,7 +9,7 @@ const NS = 'org.accordproject.servicelevelagreement@0.2.0';
 
 type SLAResponse = {
     result: IInvoiceCredit;
-    events: object[];
+    events: IServiceCreditPaymentEvent[];
 };
 
 /**
@@ -21,7 +21,8 @@ function toFixed(credit: number): number {
 
 // @ts-ignore TemplateLogic is imported by the runtime
 class ServiceLevelAgreementLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IMonthSummary): Promise<SLAResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IMonthSummary, _state: unknown, now: string): Promise<SLAResponse> {
         // Pre-conditions
         if (
             data.availability1 < 0.0 ||
@@ -63,7 +64,7 @@ class ServiceLevelAgreementLogic extends TemplateLogic<ITemplateModel> {
                         doubleValue: 0.0,
                         currencyCode: request.monthlyCharge.currencyCode,
                     },
-                    $timestamp: new Date().toISOString(),
+                    $timestamp: now,
                     $class: `${NS}.InvoiceCredit`
                 },
                 events: []
@@ -72,7 +73,7 @@ class ServiceLevelAgreementLogic extends TemplateLogic<ITemplateModel> {
 
         const event: IServiceCreditPaymentEvent = {
             $class: `${NS}.ServiceCreditPaymentEvent`,
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             amount: {
                 $class: 'org.accordproject.money@0.3.0.MonetaryAmount',
                 doubleValue: monthlyCredit,
@@ -88,7 +89,7 @@ class ServiceLevelAgreementLogic extends TemplateLogic<ITemplateModel> {
                     doubleValue: toFixed(monthlyCredit),
                     currencyCode: request.monthlyCharge.currencyCode,
                 },
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 $class: `${NS}.InvoiceCredit`
             },
             events: [event]

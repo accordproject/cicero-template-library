@@ -9,7 +9,7 @@ import { IMonetaryAmount, CurrencyCode } from './generated/org.accordproject.mon
 
 type FragileGoodsResponse = {
     result: IPayOut;
-    events: object[];
+    events: IFragileGoodsEvent[];
 };
 
 function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmount {
@@ -34,9 +34,12 @@ class FragileGoodsLogic extends TemplateLogic<ITemplateModel> {
         return d.amount * MS[d.unit];
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
-        request: IDeliveryUpdate
+        request: IDeliveryUpdate,
+        _state: unknown,
+        now: string
     ): Promise<FragileGoodsResponse> {
         // Start with the delivery price
         let amount = data.deliveryPrice.doubleValue;
@@ -55,7 +58,7 @@ class FragileGoodsLogic extends TemplateLogic<ITemplateModel> {
         if (request.status !== "ARRIVED" || !request.finishTime) {
             const result: IPayOut = {
                 $class: "org.accordproject.fragilegoods@0.2.0.PayOut",
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 paymentAmount: monetary(amount, currency),
             };
             return { result, events: [] };
@@ -73,13 +76,13 @@ class FragileGoodsLogic extends TemplateLogic<ITemplateModel> {
 
         const event: IFragileGoodsEvent = {
             $class: "org.accordproject.fragilegoods@0.2.0.FragileGoodsEvent",
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             paymentAmount: monetary(amount, currency),
         };
 
         const result: IPayOut = {
             $class: "org.accordproject.fragilegoods@0.2.0.PayOut",
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             paymentAmount: monetary(amount, currency),
         };
 

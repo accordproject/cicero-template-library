@@ -13,6 +13,9 @@ declare global {
 import LateDeliveryAndPenaltyLogic from './logic';
 import { ITemplateModel, ILateDeliveryAndPenaltyRequest } from './generated/org.accordproject.latedeliveryandpenalty@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('LateDeliveryAndPenaltyLogic', () => {
     let logic: LateDeliveryAndPenaltyLogic;
     let model: ITemplateModel;
@@ -46,7 +49,7 @@ describe('LateDeliveryAndPenaltyLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBe(0);
             expect(result.result.penalty.currencyCode).toBe('USD');
             expect(result.result.buyerMayTerminate).toBe(true);
@@ -60,7 +63,7 @@ describe('LateDeliveryAndPenaltyLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeGreaterThan(0);
             expect(result.events).toHaveLength(1);
         });
@@ -75,7 +78,7 @@ describe('LateDeliveryAndPenaltyLogic', () => {
                 agreedDelivery: futureDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow();
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow();
         });
     });
 });

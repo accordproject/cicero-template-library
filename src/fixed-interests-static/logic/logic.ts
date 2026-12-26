@@ -6,11 +6,12 @@ type FixedInterestsStaticResponse = {
 
 // @ts-ignore TemplateLogic is imported by the runtime
 class FixedInterestsStaticLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IFixedInterestsStaticRequest): Promise<FixedInterestsStaticResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IFixedInterestsStaticRequest, _state: unknown, now: string): Promise<FixedInterestsStaticResponse> {
         return {
             result: {
                 output: `loan for the amount of ${data.loanAmount}`,
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 $class: 'org.accordproject.fixedinterestsstatic@0.2.0.FixedInterestsStaticResponse'
             }
         };

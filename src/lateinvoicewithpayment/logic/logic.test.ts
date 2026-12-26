@@ -13,6 +13,9 @@ declare global {
 import LateInvoiceWithPaymentLogic from './logic';
 import { ITemplateModel, ILateInvoiceRequest } from './generated/org.accordproject.lateinvoicewithpayment@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('LateInvoiceWithPaymentLogic', () => {
     let logic: LateInvoiceWithPaymentLogic;
     let model: ITemplateModel;
@@ -34,6 +37,21 @@ describe('LateInvoiceWithPaymentLogic', () => {
     });
 
     describe('trigger', () => {
+        it('should count the maximum delay in 24-hour days, whatever the time zone of the host', async () => {
+            const twoDays = { ...model, maximumDelay: { $class: 'org.accordproject.time@0.3.0.Duration', amount: 2, unit: 'days' } } as any;
+            // The clocks go forward in New York on 8 March 2026
+            const request = { $class: 'org.accordproject.lateinvoicewithpayment@0.2.0.LateInvoiceRequest', invoiceDue: '2026-03-07T12:00:00.000Z', amountDue: 1000 } as any;
+            const previousTimeZone = process.env.TZ;
+            process.env.TZ = 'America/New_York';
+            try {
+                const at = async (now: string) => (await logic.trigger(twoDays, request, undefined, now)).result.paymentRequired;
+                expect(await at('2026-03-09T11:59:59.000Z')).toBe(true);
+                expect(await at('2026-03-09T12:00:00.000Z')).toBe(false);
+            } finally {
+                if (previousTimeZone === undefined) { delete process.env.TZ; } else { process.env.TZ = previousTimeZone; }
+            }
+        });
+
         it('should require payment when invoice is not late', async () => {
             // Invoice due far in the future (not late)
             const futureDate = new Date();
@@ -45,7 +63,7 @@ describe('LateInvoiceWithPaymentLogic', () => {
                 amountDue: 1000,
                 currencyCode: 'USD',
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.paymentRequired).toBe(true);
             expect(result.events).toHaveLength(1);
             const event = result.events[0] as any;
@@ -64,7 +82,7 @@ describe('LateInvoiceWithPaymentLogic', () => {
                 amountDue: 1000,
                 currencyCode: 'USD',
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.paymentRequired).toBe(false);
             expect(result.events).toHaveLength(0);
         });
@@ -79,7 +97,7 @@ describe('LateInvoiceWithPaymentLogic', () => {
                 amountDue: 500,
                 currencyCode: 'EUR',
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             const event = result.events[0] as any;
             expect(event.description).toContain('Alice');
             expect(event.description).toContain('Bob');

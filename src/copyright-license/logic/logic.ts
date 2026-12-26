@@ -2,15 +2,16 @@ import { ITemplateModel, IPaymentRequest, IPayOut, IPaymentObligationEvent } fro
 
 type CopyrightLicenseResponse = {
     result: IPayOut;
-    events: object[];
+    events: IPaymentObligationEvent[];
 };
 
 // @ts-ignore TemplateLogic is imported by the runtime
 class CopyrightLicenseLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IPaymentRequest): Promise<CopyrightLicenseResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IPaymentRequest, _state: unknown, now: string): Promise<CopyrightLicenseResponse> {
         const event: IPaymentObligationEvent = {
             $class: 'org.accordproject.copyrightlicense@0.2.0.PaymentObligationEvent',
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             amount: data.paymentClause.amount,
             description: `${data.licensee} should pay contract amount to ${data.licensor}`
         };
@@ -18,7 +19,7 @@ class CopyrightLicenseLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 $class: 'org.accordproject.copyrightlicense@0.2.0.PayOut',
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 amount: data.paymentClause.amount
             },
             events: [event]

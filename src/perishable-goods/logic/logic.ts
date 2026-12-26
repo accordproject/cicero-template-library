@@ -7,11 +7,10 @@ import {
     ISensorReading,
 } from "./generated/org.accordproject.perishablegoods@0.2.0";
 
-// @ts-expect-error EngineResponse is imported by the runtime
 interface PerishableGoodsResponse extends EngineResponse<IPerishableGoodsState> {
     result: IPriceCalculation;
-    state: object;
-    events: object[];
+    state: IPerishableGoodsState;
+    events: IPerishableGoodsPaymentEvent[];
 }
 
 // @ts-ignore TemplateLogic is imported by the runtime
@@ -73,10 +72,12 @@ class PerishableGoodsLogic extends TemplateLogic<ITemplateModel, IPerishableGood
         return 0.0;
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IShipmentReceived,
-        state: IPerishableGoodsState
+        state: IPerishableGoodsState,
+        now: string
     ): Promise<PerishableGoodsResponse> {
         // Guard: unit count must be within the contract-specified bounds
         if (request.unitCount < data.minUnits || request.unitCount > data.maxUnits) {
@@ -86,14 +87,14 @@ class PerishableGoodsLogic extends TemplateLogic<ITemplateModel, IPerishableGood
         const currency = data.unitPrice.currencyCode;
 
         // Guard: check if shipment is late (past dueDate)
-        const now = new Date();
+        const currentTime = new Date(now);
         const dueDate = new Date(data.dueDate);
 
-        if (now >= dueDate) {
+        if (currentTime >= dueDate) {
             // Shipment is late - return zero price
             const lateResult: IPriceCalculation = {
                 $class: "org.accordproject.perishablegoods@0.2.0.PriceCalculation",
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 totalPrice: 0.0,
                 penalty: 0.0,
                 currencyCode: currency,
@@ -136,7 +137,7 @@ class PerishableGoodsLogic extends TemplateLogic<ITemplateModel, IPerishableGood
 
         const event: IPerishableGoodsPaymentEvent = {
             $class: "org.accordproject.perishablegoods@0.2.0.PerishableGoodsPaymentEvent",
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             totalPrice,
             currencyCode: currency,
             description: `${data.importer} should pay shipment amount to ${data.grower}`,
@@ -144,7 +145,7 @@ class PerishableGoodsLogic extends TemplateLogic<ITemplateModel, IPerishableGood
 
         const result: IPriceCalculation = {
             $class: "org.accordproject.perishablegoods@0.2.0.PriceCalculation",
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             totalPrice,
             penalty: totalPenalty,
             currencyCode: currency,

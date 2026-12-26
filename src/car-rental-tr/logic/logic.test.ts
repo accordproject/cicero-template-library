@@ -15,6 +15,9 @@ declare global {
 import CarRentalLogic from './logic';
 import { ITemplateModel, IPaymentRequest, IPaymentClause } from './generated/org.accordproject.carrentaltr@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('CarRentalLogic', () => {
     let logic: CarRentalLogic;
     let model: ITemplateModel;
@@ -62,7 +65,7 @@ describe('CarRentalLogic', () => {
                 $timestamp: new Date()
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toBeDefined();
             expect(result.result.$class).toBe('org.accordproject.carrentaltr@0.2.0.PayOut');
@@ -79,7 +82,7 @@ describe('CarRentalLogic', () => {
                 $timestamp: new Date()
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.amount.doubleValue).toBe(500.0);
             expect(result.result.amount.currencyCode).toBe('EUR');

@@ -20,6 +20,9 @@ function monetaryAmount(doubleValue: number, currencyCode = 'USD') {
     };
 }
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('FixedInterestsLogic', () => {
     let logic: FixedInterestsLogic;
     let model: ITemplateModel;
@@ -43,7 +46,7 @@ describe('FixedInterestsLogic', () => {
                 $timestamp: new Date(),
                 input: 'test'
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.fixedinterests@0.2.0.FixedInterestsResponse');
             expect(result.result).toHaveProperty('$timestamp');
@@ -59,7 +62,7 @@ describe('FixedInterestsLogic', () => {
                 $timestamp: new Date(),
                 input: 'test'
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.output).toContain('200000');
         });

@@ -4,7 +4,7 @@ import { IMonetaryAmount, CurrencyCode } from './generated/org.accordproject.mon
 
 type LateDeliveryAndPenaltyResult = {
     result: ILateDeliveryAndPenaltyResponse;
-    events: object[];
+    events: IPaymentObligationEvent[];
 };
 
 function durationToDays(duration: IDuration): number {
@@ -26,11 +26,12 @@ function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmo
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class LateDeliveryAndPenaltyCurrencyConversionLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: ILateDeliveryAndPenaltyRequest): Promise<LateDeliveryAndPenaltyResult> {
-        const now = new Date();
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: ILateDeliveryAndPenaltyRequest, _state: unknown, now: string): Promise<LateDeliveryAndPenaltyResult> {
+        const currentTime = new Date(now);
         const agreed = new Date(request.agreedDelivery);
 
-        if (agreed >= now) {
+        if (agreed >= currentTime) {
             throw new Error('Cannot exercise late delivery before delivery date');
         }
 
@@ -45,7 +46,7 @@ class LateDeliveryAndPenaltyCurrencyConversionLogic extends TemplateLogic<ITempl
             return {
                 result: {
                     $class: 'org.accordproject.latedeliveryandpenaltycurrencyconversion@0.2.0.LateDeliveryAndPenaltyResponse',
-                    $timestamp: now.toISOString(),
+                    $timestamp: now,
                     penalty: monetary(0, data.toCurrency as CurrencyCode),
                     buyerMayTerminate: true,
                 },
@@ -53,7 +54,7 @@ class LateDeliveryAndPenaltyCurrencyConversionLogic extends TemplateLogic<ITempl
             };
         }
 
-        const diffMs = now.getTime() - agreed.getTime();
+        const diffMs = currentTime.getTime() - agreed.getTime();
         const diffDays = diffMs / (1000 * 60 * 60 * 24);
         const penaltyDurationDays = durationToDays(data.penaltyDuration);
         const diffRatio = diffDays / penaltyDurationDays;
@@ -72,7 +73,7 @@ class LateDeliveryAndPenaltyCurrencyConversionLogic extends TemplateLogic<ITempl
 
         const event: IPaymentObligationEvent = {
             $class: 'org.accordproject.latedeliveryandpenaltycurrencyconversion@0.2.0.PaymentObligationEvent',
-            $timestamp: now.toISOString(),
+            $timestamp: now,
             amount: cappedAmount,
             description: `${data.seller} should pay penalty amount to ${data.buyer}`,
         };
@@ -80,7 +81,7 @@ class LateDeliveryAndPenaltyCurrencyConversionLogic extends TemplateLogic<ITempl
         return {
             result: {
                 $class: 'org.accordproject.latedeliveryandpenaltycurrencyconversion@0.2.0.LateDeliveryAndPenaltyResponse',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 penalty: cappedAmount,
                 buyerMayTerminate,
             },

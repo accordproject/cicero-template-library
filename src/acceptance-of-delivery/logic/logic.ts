@@ -21,14 +21,17 @@ const InspectionStatus = {
 // @ts-ignore TemplateLogic is injected by the runtime
 class AcceptanceOfDeliveryLogic extends TemplateLogic<ITemplateModel> {
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
-        request: IInspectDeliverable
+        request: IInspectDeliverable,
+        _state: unknown,
+        now: string
     ): Promise<AcceptanceOfDeliveryResponse> {
-        const now = new Date();
+        const currentTime = new Date(now);
         const received = new Date(request.deliverableReceivedAt);
 
-        if (received > now) {
+        if (received > currentTime) {
             throw new Error('Transaction time is before the deliverable date.');
         }
 
@@ -38,7 +41,7 @@ class AcceptanceOfDeliveryLogic extends TemplateLogic<ITemplateModel> {
         const inspectionDeadline = new Date(received.getTime() + data.businessDays * MS_PER_DAY);
 
         let status: IInspectionResponse['status'];
-        if (now > inspectionDeadline) {
+        if (currentTime > inspectionDeadline) {
             status = InspectionStatus.OUTSIDE_INSPECTION_PERIOD;
         } else if (request.inspectionPassed) {
             status = InspectionStatus.PASSED_TESTING;
@@ -49,7 +52,7 @@ class AcceptanceOfDeliveryLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 $class: 'org.accordproject.acceptanceofdelivery@0.1.0.InspectionResponse',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 status,
                 shipper: data.shipper,
                 receiver: data.receiver,

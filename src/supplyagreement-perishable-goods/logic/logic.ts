@@ -8,7 +8,7 @@ import {
 
 type PerishableGoodsResponse = {
     result: IPriceCalculation;
-    events: object[];
+    events: IPaymentObligationEvent[];
 };
 
 /**
@@ -55,11 +55,14 @@ function calculateHumPenalty(
 // @ts-ignore TemplateLogic is injected by the runtime
 class SupplyAgreementPerishableGoodsLogic extends TemplateLogic<ITemplateModel> {
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
-        request: IShipmentReceived
+        request: IShipmentReceived,
+        _state: unknown,
+        now: string
     ): Promise<PerishableGoodsResponse> {
-        const now = new Date();
+        const currentTime = new Date(now);
 
         // Guard: unit count must be within contract bounds
         if (request.unitCount < data.minUnits || request.unitCount > data.maxUnits) {
@@ -67,7 +70,7 @@ class SupplyAgreementPerishableGoodsLogic extends TemplateLogic<ITemplateModel> 
         }
 
         // Guard: past the due date - return a zero price calculation
-        if (now >= new Date(data.dueDate)) {
+        if (currentTime >= new Date(data.dueDate)) {
             const zeroAmount = {
                 $class: 'org.accordproject.money@0.3.0.MonetaryAmount',
                 doubleValue: 0.0,
@@ -76,7 +79,7 @@ class SupplyAgreementPerishableGoodsLogic extends TemplateLogic<ITemplateModel> 
 
             const lateEvent: IPaymentObligationEvent = {
                 $class: 'org.accordproject.supplyagreementperishablegoods@0.2.0.PaymentObligationEvent',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 grower: data.grower,
                 importer: data.importer,
                 totalPrice: zeroAmount,
@@ -85,7 +88,7 @@ class SupplyAgreementPerishableGoodsLogic extends TemplateLogic<ITemplateModel> 
             return {
                 result: {
                     $class: 'org.accordproject.supplyagreementperishablegoods@0.2.0.PriceCalculation',
-                    $timestamp: now.toISOString(),
+                    $timestamp: now,
                     totalPrice: zeroAmount,
                     penalty: zeroAmount,
                     late: true,
@@ -128,7 +131,7 @@ class SupplyAgreementPerishableGoodsLogic extends TemplateLogic<ITemplateModel> 
 
         const event: IPaymentObligationEvent = {
             $class: 'org.accordproject.supplyagreementperishablegoods@0.2.0.PaymentObligationEvent',
-            $timestamp: now.toISOString(),
+            $timestamp: now,
             grower: data.grower,
             importer: data.importer,
             totalPrice: totalPriceAmount,
@@ -138,7 +141,7 @@ class SupplyAgreementPerishableGoodsLogic extends TemplateLogic<ITemplateModel> 
         return {
             result: {
                 $class: 'org.accordproject.supplyagreementperishablegoods@0.2.0.PriceCalculation',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 totalPrice: totalPriceAmount,
                 penalty: totalPenaltyAmount,
                 late: false,

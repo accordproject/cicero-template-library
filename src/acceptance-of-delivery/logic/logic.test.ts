@@ -19,6 +19,9 @@ import {
     IInspectDeliverable,
 } from './generated/org.accordproject.acceptanceofdelivery@0.1.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('AcceptanceOfDeliveryLogic', () => {
     let logic: AcceptanceOfDeliveryLogic;
     let model: ITemplateModel;
@@ -50,7 +53,7 @@ describe('AcceptanceOfDeliveryLogic', () => {
             // Received 2 days ago, businessDays=10 → still within inspection window
             const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
             const request = makeRequest(twoDaysAgo, true);
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.$class).toBe('org.accordproject.acceptanceofdelivery@0.1.0.InspectionResponse');
             expect(result.result.status).toBe('PASSED_TESTING');
@@ -63,7 +66,7 @@ describe('AcceptanceOfDeliveryLogic', () => {
         it('should return FAILED_TESTING when inspection does not pass', async () => {
             const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
             const request = makeRequest(twoDaysAgo, false);
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.status).toBe('FAILED_TESTING');
         });
@@ -74,7 +77,7 @@ describe('AcceptanceOfDeliveryLogic', () => {
             // Received 15 days ago, businessDays=10 → outside inspection window
             const fifteenDaysAgo = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
             const request = makeRequest(fifteenDaysAgo, true);
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.status).toBe('OUTSIDE_INSPECTION_PERIOD');
         });
@@ -84,7 +87,7 @@ describe('AcceptanceOfDeliveryLogic', () => {
         it('should throw when deliverableReceivedAt is in the future', async () => {
             const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
             const request = makeRequest(tomorrow, true);
-            await expect(logic.trigger(model, request))
+            await expect(logic.trigger(model, request, undefined, hostTime()))
                 .rejects.toThrow('Transaction time is before the deliverable date.');
         });
     });
@@ -93,7 +96,7 @@ describe('AcceptanceOfDeliveryLogic', () => {
         it('should include $timestamp in result', async () => {
             const oneDayAgo = new Date(Date.now() - 1 * 24 * 60 * 60 * 1000);
             const request = makeRequest(oneDayAgo, true);
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$timestamp');
             // DateTime values are ISO 8601 strings

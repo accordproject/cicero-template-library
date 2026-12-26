@@ -1,6 +1,6 @@
 import { Template } from '@accordproject/cicero-core';
 import { TemplateArchiveProcessor } from '@accordproject/template-engine';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readdirSync, existsSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -143,9 +143,7 @@ const expectedLogicTypeErrors = new Set([
     'docusign-po-failure',
     'fragile-goods',
     'full-payment-upon-demand',
-    'helloworldstate',
     'installment-sale',
-    'latedeliveryandpenalty',
     'lateinvoicewithpayment',
     'payment-upon-delivery',
     'payment-upon-iot',
@@ -154,7 +152,6 @@ const expectedLogicTypeErrors = new Set([
     'rental-deposit',
     'servicelevelagreement',
     'supplyagreement',
-    'supply-agreement-loc',
     'supplyagreement-perishable-goods',
 ]);
 
@@ -170,6 +167,62 @@ describe('template logic type-checks', () => {
                 .map(e => `TS${e.code} ${e.renderedMessage.split('\n')[0]}`);
             expect(errors, `${name}: logic does not type-check`).toEqual([]);
         }, 60_000);
+    }
+});
+
+// Replay
+//
+// The engine passes the time of the request (now) and the UTC offset to the logic. A
+// template that reads the clock or the host's time zone instead gives a different answer
+// each time the same request is replayed, and cannot run in a sandbox that denies them
+// (template-engine#228).
+
+// Runs a template's init and trigger on a host with the given clock and time zone.
+const runOnHost = async ({ name, path: templatePath }, { clock, timeZone }) => {
+    const template = await getTemplate(templatePath);
+    const proc = new TemplateArchiveProcessor(template);
+    const data = getData(templatePath, name);
+    const request = getRequest(templatePath);
+    const previousTimeZone = process.env.TZ;
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(clock) });
+    process.env.TZ = timeZone;
+    try {
+        const now = '2026-03-31T23:30:00.000Z';
+        const init = statefulLogicTemplateNames.has(name) ? await proc.init(data, now, 0) : undefined;
+        return { init, trigger: await proc.trigger(data, request, init?.state, now, 0) };
+    } finally {
+        vi.useRealTimers();
+        if (previousTimeZone === undefined) {
+            delete process.env.TZ;
+        } else {
+            process.env.TZ = previousTimeZone;
+        }
+    }
+};
+
+describe('template logic gives the same result when replayed', () => {
+    for (const template of logicTemplates) {
+        it(template.name, async () => {
+            const first = await runOnHost(template, { clock: '2026-03-31T23:30:00.000Z', timeZone: 'UTC' });
+            const replayed = await runOnHost(template, { clock: '2031-08-15T06:00:00.000Z', timeZone: 'Asia/Tokyo' });
+            expect(replayed).toEqual(first);
+        }, 60_000);
+    }
+});
+
+// A sample request only covers one path through the logic, so also check the source,
+// including the archived templates.
+describe('template logic does not read the clock or the host time zone', () => {
+    const denied = /new Date\(\s*\)|\bDate\.now\b|\bdayjs\(\s*\)|\.(?:get|set)(?:FullYear|Month|Date|Day|Hours|Minutes|Seconds|Milliseconds)\(|\.getTimezoneOffset\(/;
+    for (const name of [...templates, ...archivedTemplates]) {
+        const logicPath = join(SRC, name, 'logic', 'logic.ts');
+        if (!existsSync(logicPath)) {
+            continue;
+        }
+        it(name, () => {
+            const found = readFileSync(logicPath, 'utf8').split('\n').filter(line => denied.test(line));
+            expect(found, `${name}: take the time from the now and utcOffset arguments`).toEqual([]);
+        });
     }
 });
 

@@ -13,6 +13,9 @@ declare global {
 import PaymentUponDeliveryLogic from './logic';
 import { ITemplateModel, IDeliveryAcceptedRequest } from './generated/org.accordproject.paymentupondelivery@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('PaymentUponDeliveryLogic', () => {
     let logic: PaymentUponDeliveryLogic;
     let model: ITemplateModel;
@@ -36,7 +39,7 @@ describe('PaymentUponDeliveryLogic', () => {
                 $class: 'org.accordproject.paymentupondelivery@0.2.0.DeliveryAcceptedRequest',
                 $timestamp: new Date(),
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.totalAmount.doubleValue).toBe(550);
             expect(result.result.totalAmount.currencyCode).toBe('USD');
             expect(result.result.$class).toBe('org.accordproject.paymentupondelivery@0.2.0.DeliveryAcceptedResponse');
@@ -47,7 +50,7 @@ describe('PaymentUponDeliveryLogic', () => {
                 $class: 'org.accordproject.paymentupondelivery@0.2.0.DeliveryAcceptedRequest',
                 $timestamp: new Date(),
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.events).toHaveLength(1);
             const event = result.events[0] as any;
             expect(event.$class).toBe('org.accordproject.paymentupondelivery@0.2.0.PaymentObligationEvent');
@@ -60,7 +63,7 @@ describe('PaymentUponDeliveryLogic', () => {
                 $class: 'org.accordproject.paymentupondelivery@0.2.0.DeliveryAcceptedRequest',
                 $timestamp: new Date(),
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             const event = result.events[0] as any;
             expect(event.description).toContain('Alice');
             expect(event.description).toContain('Bob');

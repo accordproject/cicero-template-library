@@ -16,11 +16,10 @@ import {
     IPaymentObligationEvent,
 } from './generated/org.accordproject.supplyagreement@0.2.0';
 
-// @ts-expect-error EngineResponse is injected by the runtime
 interface SupplyAgreementResponse extends EngineResponse<IAgreementState> {
     result: IForecastResponse | IPurchaseResponse | IDeliveryResponse;
-    state: object;
-    events: object[];
+    state: IAgreementState;
+    events: (IPurchaseObligationEvent | IDeliveryObligationEvent | IPaymentObligationEvent)[];
 }
 
 // @ts-ignore TemplateLogic is injected by the runtime
@@ -47,25 +46,28 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
     }
 
     /**
-     * Get the current quarter (1-4) from a date
+     * Get the quarter (1-4) from a date shifted to the host's UTC offset
      */
     private getQuarter(date: Date): number {
-        return Math.floor(date.getMonth() / 3) + 1;
+        return Math.floor(date.getUTCMonth() / 3) + 1;
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IForecastRequest | IPurchaseRequest | IDeliveryRequest,
-        state: IAgreementState
+        state: IAgreementState,
+        now: string,
+        utcOffset: number
     ): Promise<SupplyAgreementResponse> {
         const requestClass = request.$class;
 
         if (requestClass === 'org.accordproject.supplyagreement@0.2.0.ForecastRequest') {
-            return this.demandForecast(data, request as IForecastRequest, state);
+            return this.demandForecast(data, request as IForecastRequest, state, now, utcOffset);
         } else if (requestClass === 'org.accordproject.supplyagreement@0.2.0.PurchaseRequest') {
-            return this.purchase(data, request as IPurchaseRequest, state);
+            return this.purchase(data, request as IPurchaseRequest, state, now);
         } else if (requestClass === 'org.accordproject.supplyagreement@0.2.0.DeliveryRequest') {
-            return this.delivery(data, request as IDeliveryRequest, state);
+            return this.delivery(data, request as IDeliveryRequest, state, now);
         } else {
             throw new Error(`Unknown request type: ${requestClass}`);
         }
@@ -74,17 +76,21 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
     private async demandForecast(
         data: ITemplateModel,
         request: IForecastRequest,
-        state: IAgreementState
+        state: IAgreementState,
+        now: string,
+        utcOffset: number
     ): Promise<SupplyAgreementResponse> {
-        const now = new Date();
+        const currentTime = new Date(now);
 
-        if (new Date(data.effectiveDate) >= now) {
+        if (new Date(data.effectiveDate) >= currentTime) {
             throw new Error('Forecast was received before the effective date');
         }
 
         const requiredPurchase = request.supplyForecast * (data.minimumPercentage / 100.0);
-        const year = now.getFullYear();
-        const quarter = this.getQuarter(now);
+        // The calendar date at the host's UTC offset (in minutes)
+        const localTime = new Date(currentTime.getTime() + utcOffset * 60 * 1000);
+        const year = localTime.getUTCFullYear();
+        const quarter = this.getQuarter(localTime);
 
         const purchaseObligation: IPurchaseObligationData = {
             $class: 'org.accordproject.supplyagreement@0.2.0.PurchaseObligationData',
@@ -104,7 +110,7 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
 
         const event: IPurchaseObligationEvent = {
             $class: 'org.accordproject.supplyagreement@0.2.0.PurchaseObligationEvent',
-            $timestamp: now.toISOString(),
+            $timestamp: now,
             party: data.buyer,
             requiredPurchase,
             year,
@@ -114,7 +120,7 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
         return {
             result: {
                 $class: 'org.accordproject.supplyagreement@0.2.0.ForecastResponse',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
             },
             state: newState,
             events: [event],
@@ -124,13 +130,13 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
     private async purchase(
         data: ITemplateModel,
         request: IPurchaseRequest,
-        state: IAgreementState
+        state: IAgreementState,
+        now: string
     ): Promise<SupplyAgreementResponse> {
         if (!state.purchaseObligation) {
             throw new Error('Cannot purchase without having submitted a demand forecast');
         }
 
-        const now = new Date();
         const orderItems: IOrderItem[] = request.purchaseOrder.products.map(p => ({
             $class: 'org.accordproject.supplyagreement@0.2.0.OrderItem',
             partNumber: p.name,
@@ -154,7 +160,7 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
 
         const event: IDeliveryObligationEvent = {
             $class: 'org.accordproject.supplyagreement@0.2.0.DeliveryObligationEvent',
-            $timestamp: now.toISOString(),
+            $timestamp: now,
             party: data.supplier,
             expectedDelivery: request.purchaseOrder.deliveryDate,
             deliverables: orderItems,
@@ -163,7 +169,7 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
         return {
             result: {
                 $class: 'org.accordproject.supplyagreement@0.2.0.PurchaseResponse',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
             },
             state: newState,
             events: [event],
@@ -173,13 +179,13 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
     private async delivery(
         data: ITemplateModel,
         request: IDeliveryRequest,
-        state: IAgreementState
+        state: IAgreementState,
+        now: string
     ): Promise<SupplyAgreementResponse> {
         if (!state.deliveryObligation) {
             throw new Error('Cannot deliver without having submitted a purchase order');
         }
 
-        const now = new Date();
         const amountValue = this.purchaseOrderPrice(request.products);
         const currencyCode = request.products[0].unitPrice.currencyCode;
 
@@ -205,7 +211,7 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
 
         const event: IPaymentObligationEvent = {
             $class: 'org.accordproject.supplyagreement@0.2.0.PaymentObligationEvent',
-            $timestamp: now.toISOString(),
+            $timestamp: now,
             party: data.buyer,
             amount,
         };
@@ -213,7 +219,7 @@ class SupplyAgreementLogic extends TemplateLogic<ITemplateModel, IAgreementState
         return {
             result: {
                 $class: 'org.accordproject.supplyagreement@0.2.0.DeliveryResponse',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
             },
             state: newState,
             events: [event],

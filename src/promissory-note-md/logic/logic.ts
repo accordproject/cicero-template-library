@@ -19,7 +19,8 @@ function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmo
 
 // @ts-ignore
 class PromissoryNoteMdLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IPayment): Promise<PromissoryNoteMdResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IPayment, _state: unknown, now: string): Promise<PromissoryNoteMdResponse> {
         if (data.interestRate < 0.0) {
             throw new Error('Interest rate must be non-negative');
         }
@@ -50,7 +51,7 @@ class PromissoryNoteMdLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 outstandingBalance: monetary(compounded, data.amount.currencyCode),
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 $class: 'org.accordproject.promissorynotemd@0.2.0.Result'
             }
         };

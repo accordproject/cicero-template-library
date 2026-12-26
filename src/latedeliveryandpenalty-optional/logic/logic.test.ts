@@ -13,6 +13,9 @@ declare global {
 import LateDeliveryAndPenaltyOptionalLogic from './logic';
 import { ITemplateModel, ILateDeliveryAndPenaltyRequest } from './generated/org.accordproject.latedeliveryandpenaltyoptional@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('LateDeliveryAndPenaltyOptionalLogic', () => {
     let logic: LateDeliveryAndPenaltyOptionalLogic;
     let model: ITemplateModel;
@@ -46,7 +49,7 @@ describe('LateDeliveryAndPenaltyOptionalLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBe(0);
             expect(result.result.penalty.currencyCode).toBe('USD');
             expect(result.result.buyerMayTerminate).toBe(true);
@@ -62,7 +65,7 @@ describe('LateDeliveryAndPenaltyOptionalLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(modelNoFM, request);
+            const result = await logic.trigger(modelNoFM, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeGreaterThan(0);
             expect(result.events).toHaveLength(1);
         });
@@ -75,7 +78,7 @@ describe('LateDeliveryAndPenaltyOptionalLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeGreaterThan(0);
             expect(result.events).toHaveLength(1);
         });
@@ -89,7 +92,7 @@ describe('LateDeliveryAndPenaltyOptionalLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(modelNoFM, request);
+            const result = await logic.trigger(modelNoFM, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeGreaterThan(0);
             expect(result.events).toHaveLength(1);
         });
@@ -108,7 +111,7 @@ describe('LateDeliveryAndPenaltyOptionalLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(modelHighPenalty, request);
+            const result = await logic.trigger(modelHighPenalty, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeLessThanOrEqual(1000 * 0.55);
         });
 
@@ -123,7 +126,7 @@ describe('LateDeliveryAndPenaltyOptionalLogic', () => {
                 agreedDelivery: veryPastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(modelShortTermination, request);
+            const result = await logic.trigger(modelShortTermination, request, undefined, hostTime());
             expect(result.result.buyerMayTerminate).toBe(true);
         });
 
@@ -137,7 +140,7 @@ describe('LateDeliveryAndPenaltyOptionalLogic', () => {
                 agreedDelivery: futureDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow('Cannot exercise late delivery before delivery date');
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow('Cannot exercise late delivery before delivery date');
         });
 
         it('should emit a PaymentObligationEvent with correct fields', async () => {
@@ -149,7 +152,7 @@ describe('LateDeliveryAndPenaltyOptionalLogic', () => {
                 agreedDelivery: pastDate,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(modelNoFM, request);
+            const result = await logic.trigger(modelNoFM, request, undefined, hostTime());
             expect(result.events).toHaveLength(1);
             const event = result.events[0] as any;
             expect(event.$class).toBe('org.accordproject.latedeliveryandpenaltyoptional@0.2.0.PaymentObligationEvent');

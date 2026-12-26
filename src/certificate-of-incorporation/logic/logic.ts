@@ -10,17 +10,18 @@ interface IContractSigned {
 type IncorporationResponse = {
     result: {
         $class: string;
-        $timestamp: Date;
+        $timestamp: string;
     };
-    events: object[];
+    events: IIncorporationEvent[];
 };
 
 // @ts-ignore TemplateLogic is imported by the runtime
 class CertificateOfIncorporationLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IContractSigned): Promise<IncorporationResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IContractSigned, _state: unknown, now: string): Promise<IncorporationResponse> {
         const event: IIncorporationEvent = {
             $class: 'org.accordproject.certificateofincorporation@0.1.0.IncorporationEvent',
-            $timestamp: new Date().toISOString(),
+            $timestamp: now,
             companyName: data.companyName,
             incorporationDate: data.incorporationDate,
             authorizedShareCapital: data.authorizedShareCapital,
@@ -30,7 +31,7 @@ class CertificateOfIncorporationLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 $class: 'org.accordproject.runtime@0.2.0.Response',
-                $timestamp: new Date()
+                $timestamp: now
             },
             events: [event]
         };

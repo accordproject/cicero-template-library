@@ -70,6 +70,9 @@ function makeRequest(overrides: Partial<IDeliveryUpdate> = {}): IDeliveryUpdate 
     };
 }
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe("FragileGoodsLogic", () => {
     let logic: FragileGoodsLogic;
     let model: ITemplateModel;
@@ -87,7 +90,7 @@ describe("FragileGoodsLogic", () => {
                 startTime: new Date("2018-01-01T16:34:00Z"),
                 finishTime: new Date("2018-01-01T16:34:05Z"), // 5s < 10s limit
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.paymentAmount.doubleValue).toBe(1000.0);
             expect(response.result.paymentAmount.currencyCode).toBe("USD");
             expect(response.result.$class).toBe(`${NS}.PayOut`);
@@ -107,7 +110,7 @@ describe("FragileGoodsLogic", () => {
                 startTime: new Date("2018-01-01T16:34:00Z"),
                 finishTime: new Date("2018-01-01T16:34:05Z"), // on time
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.paymentAmount.doubleValue).toBe(990.0);
         });
 
@@ -117,7 +120,7 @@ describe("FragileGoodsLogic", () => {
                 startTime: new Date("2018-01-01T16:34:00Z"),
                 finishTime: new Date("2018-01-01T16:34:05Z"),
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.paymentAmount.doubleValue).toBe(1000.0);
         });
     });
@@ -132,7 +135,7 @@ describe("FragileGoodsLogic", () => {
                 startTime: new Date("2018-01-01T16:34:30Z"),
                 finishTime: new Date("2018-01-01T16:44:31Z"), // 601 seconds later
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.paymentAmount.doubleValue).toBe(790.0);
             expect(response.events).toHaveLength(1);
             const event: any = response.events[0];
@@ -148,7 +151,7 @@ describe("FragileGoodsLogic", () => {
                 startTime: new Date("2018-01-01T16:34:00Z"),
                 finishTime: new Date("2018-01-01T16:34:05Z"),
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.paymentAmount.doubleValue).toBe(1000.0);
         });
 
@@ -161,7 +164,7 @@ describe("FragileGoodsLogic", () => {
                 startTime: start,
                 finishTime: finish,
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.paymentAmount.doubleValue).toBe(800.0); // 1000 - 200 late penalty
         });
     });
@@ -172,7 +175,7 @@ describe("FragileGoodsLogic", () => {
                 status: "IN_TRANSIT",
                 accelerometerReadings: [0.6, -0.7], // 2 violations
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             // 2 violations x $5 = $10 penalty; no late penalty because not ARRIVED
             expect(response.result.paymentAmount.doubleValue).toBe(990.0);
             expect(response.events).toHaveLength(0);
@@ -183,7 +186,7 @@ describe("FragileGoodsLogic", () => {
                 status: "CREATED",
                 accelerometerReadings: [],
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.paymentAmount.doubleValue).toBe(1000.0);
             expect(response.events).toHaveLength(0);
         });
@@ -196,7 +199,7 @@ describe("FragileGoodsLogic", () => {
                 finishTime: undefined,
                 accelerometerReadings: [0.6], // 1 violation
             });
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             // 1 violation x $5 = $5 penalty; no late delivery check
             expect(response.result.paymentAmount.doubleValue).toBe(995.0);
             expect(response.events).toHaveLength(0);
@@ -223,7 +226,7 @@ describe("FragileGoodsLogic", () => {
                 },
             });
             const request = makeRequest({ accelerometerReadings: [] });
-            const response = await logic.trigger(customModel, request);
+            const response = await logic.trigger(customModel, request, undefined, hostTime());
             expect(response.result.paymentAmount.currencyCode).toBe("EUR");
         });
     });

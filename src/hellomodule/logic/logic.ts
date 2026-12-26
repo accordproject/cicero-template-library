@@ -12,12 +12,13 @@ function radiansToDegrees(radians: number): number {
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class HelloModuleLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IMyRequest): Promise<HelloModuleResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IMyRequest, _state: unknown, now: string): Promise<HelloModuleResponse> {
         const degrees = radiansToDegrees(PI / 2.0);
         return {
             result: {
                 $class: 'org.accordproject.hellomodule@0.1.0.MyResponse',
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 output: `Hello ${data.name} (${request.input}) [motd: PI/2.0 radians is ${degrees} degrees]`,
             },
         };

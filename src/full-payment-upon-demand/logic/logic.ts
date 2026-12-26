@@ -8,11 +8,10 @@ import {
     IPaymentObligationEvent,
 } from './generated/org.accordproject.fullpaymentupondemand@0.2.0';
 
-// @ts-expect-error EngineResponse is injected by the runtime
 interface FullPaymentUponDemandEngineResponse extends EngineResponse<IFullPaymentUponDemandState> {
     result: IPaymentDemandResponse | IPaymentReceivedResponse;
-    state: object;
-    events: object[];
+    state: IFullPaymentUponDemandState;
+    events: IPaymentObligationEvent[];
 }
 
 // @ts-ignore TemplateLogic is injected by the runtime
@@ -29,12 +28,13 @@ class FullPaymentUponDemandLogic extends TemplateLogic<ITemplateModel, IFullPaym
         };
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IPaymentDemand | IPaymentReceived,
-        state: IFullPaymentUponDemandState
+        state: IFullPaymentUponDemandState,
+        now: string
     ): Promise<FullPaymentUponDemandEngineResponse> {
-        const now = new Date();
         const requestClass = (request as any).$class;
 
         if (requestClass.endsWith('.PaymentDemand')) {
@@ -43,12 +43,12 @@ class FullPaymentUponDemandLogic extends TemplateLogic<ITemplateModel, IFullPaym
             }
             const event: IPaymentObligationEvent = {
                 $class: 'org.accordproject.fullpaymentupondemand@0.2.0.PaymentObligationEvent',
-                $timestamp: now.toISOString(),
+                $timestamp: now,
                 amount: data.amount,
                 description: `${data.buyer} should pay contract amount to ${data.seller}`,
             };
             return {
-                result: { $class: 'org.accordproject.fullpaymentupondemand@0.2.0.PaymentDemandResponse', $timestamp: now.toISOString() },
+                result: { $class: 'org.accordproject.fullpaymentupondemand@0.2.0.PaymentDemandResponse', $timestamp: now },
                 state: { $class: 'org.accordproject.fullpaymentupondemand@0.2.0.FullPaymentUponDemandState', $identifier: state.$identifier, status: 'OBLIGATION_EMITTED' },
                 events: [event],
             };
@@ -57,7 +57,7 @@ class FullPaymentUponDemandLogic extends TemplateLogic<ITemplateModel, IFullPaym
                 throw new Error("Either a payment obligation hasn't yet been emitted by the contract or payment notification has already been received");
             }
             return {
-                result: { $class: 'org.accordproject.fullpaymentupondemand@0.2.0.PaymentReceivedResponse', $timestamp: now.toISOString() },
+                result: { $class: 'org.accordproject.fullpaymentupondemand@0.2.0.PaymentReceivedResponse', $timestamp: now },
                 state: { $class: 'org.accordproject.fullpaymentupondemand@0.2.0.FullPaymentUponDemandState', $identifier: state.$identifier, status: 'COMPLETED' },
                 events: [],
             };

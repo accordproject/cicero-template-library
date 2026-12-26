@@ -16,6 +16,9 @@ import {
     IOneTimePaymentState,
 } from './generated/org.accordproject.onetimepaymenttr@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('OneTimePaymentLogic', () => {
     let logic: OneTimePaymentLogic;
     let model: ITemplateModel;
@@ -40,12 +43,12 @@ describe('OneTimePaymentLogic', () => {
 
     describe('init', () => {
         it('should initialize with INITIALIZED status', async () => {
-            const result = await logic.init(model);
+            const result = await logic.init(model, hostTime());
             expect((result.state as any).status).toBe('INITIALIZED');
         });
 
         it('should emit a PaymentObligationEvent on init', async () => {
-            const result = await logic.init(model);
+            const result = await logic.init(model, hostTime());
             expect(result.events).toHaveLength(1);
             const event = result.events[0] as any;
             expect(event.$class).toBe('org.accordproject.onetimepaymenttr@0.2.0.PaymentObligationEvent');
@@ -62,7 +65,7 @@ describe('OneTimePaymentLogic', () => {
                 $class: 'org.accordproject.onetimepaymenttr@0.2.0.PaymentReceived',
                 $timestamp: new Date(),
             };
-            const result = await logic.trigger(model, request, initializedState);
+            const result = await logic.trigger(model, request, initializedState, hostTime());
             expect((result.state as any).status).toBe('COMPLETED');
             expect(result.events).toHaveLength(0);
             expect(result.result.$class).toBe('org.accordproject.onetimepaymenttr@0.2.0.PaymentReceivedResponse');
@@ -74,7 +77,7 @@ describe('OneTimePaymentLogic', () => {
                 $timestamp: new Date(),
             };
             const state = { ...initializedState, status: 'COMPLETED' };
-            await expect(logic.trigger(model, request, state)).rejects.toThrow();
+            await expect(logic.trigger(model, request, state, hostTime())).rejects.toThrow();
         });
     });
 });

@@ -60,6 +60,9 @@ function makeRequest(className: string, extra: Record<string, any> = {}) {
     return { $class: `${NS}.${className}`, $identifier: "req-1", ...extra };
 }
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe("PaymentUponIoTLogic", () => {
     let logic: PaymentUponIoTLogic;
     let model: ITemplateModel;
@@ -94,7 +97,7 @@ describe("PaymentUponIoTLogic", () => {
         it("should transition INITIALIZED -> RUNNING", async () => {
             const state = makeState();
             const request = makeRequest("ContractSigned", { contractId: "c1" });
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.status).toBe("RUNNING");
             expect(result.events).toHaveLength(0);
         });
@@ -102,7 +105,7 @@ describe("PaymentUponIoTLogic", () => {
         it("should throw if not in INITIALIZED state", async () => {
             const state = runningState();
             const request = makeRequest("ContractSigned", { contractId: "c1" });
-            await expect(logic.trigger(model, request, state))
+            await expect(logic.trigger(model, request, state, hostTime()))
                 .rejects.toThrow(/Contract state is invalid/);
         });
     });
@@ -112,7 +115,7 @@ describe("PaymentUponIoTLogic", () => {
         it("should increment the counter by 1", async () => {
             const state = runningState({ counter: 3.0 });
             const request = makeRequest("SingleButtonPress");
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.counter).toBe(4.0);
             expect(result.result.counter).toBe(4.0);
         });
@@ -120,14 +123,14 @@ describe("PaymentUponIoTLogic", () => {
         it("should throw if contract is not RUNNING", async () => {
             const state = makeState({ status: "INITIALIZED" as ContractLifecycleStatus });
             const request = makeRequest("SingleButtonPress");
-            await expect(logic.trigger(model, request, state))
+            await expect(logic.trigger(model, request, state, hostTime()))
                 .rejects.toThrow("Contract is not running.");
         });
 
         it("should increment from 0 to 1", async () => {
             const state = runningState({ counter: 0.0 });
             const request = makeRequest("SingleButtonPress");
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.counter).toBe(1.0);
         });
     });
@@ -137,21 +140,21 @@ describe("PaymentUponIoTLogic", () => {
         it("should decrement the counter by 1", async () => {
             const state = runningState({ counter: 3.0 });
             const request = makeRequest("DoubleButtonPress");
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.counter).toBe(2.0);
         });
 
         it("should floor the counter at 0 (not go negative)", async () => {
             const state = runningState({ counter: 0.0 });
             const request = makeRequest("DoubleButtonPress");
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.counter).toBe(0.0);
         });
 
         it("should throw if contract is not RUNNING", async () => {
             const state = makeState({ status: "COMPLETED" as ContractLifecycleStatus });
             const request = makeRequest("DoubleButtonPress");
-            await expect(logic.trigger(model, request, state))
+            await expect(logic.trigger(model, request, state, hostTime()))
                 .rejects.toThrow("Contract is not running.");
         });
     });
@@ -162,7 +165,7 @@ describe("PaymentUponIoTLogic", () => {
             // counter=3, amountPerUnit=$10 => amount=$30
             const state = runningState({ counter: 3.0 });
             const request = makeRequest("LongButtonPress");
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.events).toHaveLength(1);
             const event: any = result.events[0];
             expect(event.$class).toBe(`${NS}.PaymentObligationEvent`);
@@ -175,14 +178,14 @@ describe("PaymentUponIoTLogic", () => {
         it("should not change the state counter", async () => {
             const state = runningState({ counter: 5.0 });
             const request = makeRequest("LongButtonPress");
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.counter).toBe(5.0);
         });
 
         it("should throw if contract is not RUNNING", async () => {
             const state = makeState();
             const request = makeRequest("LongButtonPress");
-            await expect(logic.trigger(model, request, state))
+            await expect(logic.trigger(model, request, state, hostTime()))
                 .rejects.toThrow("Contract is not running.");
         });
     });
@@ -195,7 +198,7 @@ describe("PaymentUponIoTLogic", () => {
             const request = makeRequest("PaymentReceived", {
                 amount: { $class: "org.accordproject.money@0.3.0.MonetaryAmount", doubleValue: 30.0, currencyCode: CurrencyCode.USD },
             });
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.counter).toBe(2.0);
             expect(result.state.paymentCount).toBe(1.0);
             expect(result.state.status).toBe("RUNNING");
@@ -207,7 +210,7 @@ describe("PaymentUponIoTLogic", () => {
             const request = makeRequest("PaymentReceived", {
                 amount: { $class: "org.accordproject.money@0.3.0.MonetaryAmount", doubleValue: 20.0, currencyCode: CurrencyCode.USD },
             });
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.status).toBe("COMPLETED");
             expect(result.state.paymentCount).toBe(5.0);
         });
@@ -217,7 +220,7 @@ describe("PaymentUponIoTLogic", () => {
             const request = makeRequest("PaymentReceived", {
                 amount: { $class: "org.accordproject.money@0.3.0.MonetaryAmount", doubleValue: 1000.0, currencyCode: CurrencyCode.USD }, // way more than outstanding
             });
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.state.counter).toBe(0.0);
         });
 
@@ -226,7 +229,7 @@ describe("PaymentUponIoTLogic", () => {
             const request = makeRequest("PaymentReceived", {
                 amount: { $class: "org.accordproject.money@0.3.0.MonetaryAmount", doubleValue: -10.0, currencyCode: CurrencyCode.USD },
             });
-            await expect(logic.trigger(model, request, state))
+            await expect(logic.trigger(model, request, state, hostTime()))
                 .rejects.toThrow("Payment must be positive.");
         });
 
@@ -235,7 +238,7 @@ describe("PaymentUponIoTLogic", () => {
             const request = makeRequest("PaymentReceived", {
                 amount: { $class: "org.accordproject.money@0.3.0.MonetaryAmount", doubleValue: 10.0, currencyCode: CurrencyCode.EUR },
             });
-            await expect(logic.trigger(model, request, state))
+            await expect(logic.trigger(model, request, state, hostTime()))
                 .rejects.toThrow("Payments must be in the currency of the contract.");
         });
 
@@ -244,7 +247,7 @@ describe("PaymentUponIoTLogic", () => {
             const request = makeRequest("PaymentReceived", {
                 amount: { $class: "org.accordproject.money@0.3.0.MonetaryAmount", doubleValue: 10.0, currencyCode: CurrencyCode.USD },
             });
-            await expect(logic.trigger(model, request, state))
+            await expect(logic.trigger(model, request, state, hostTime()))
                 .rejects.toThrow("Contract is not running.");
         });
     });
@@ -254,7 +257,7 @@ describe("PaymentUponIoTLogic", () => {
         it("should throw for an unknown $class", async () => {
             const state = runningState();
             const request = { $class: "org.accordproject.paymentuponiot@0.2.0.UnknownRequest", $identifier: "x" };
-            await expect(logic.trigger(model, request, state))
+            await expect(logic.trigger(model, request, state, hostTime()))
                 .rejects.toThrow("Unsupported request type");
         });
     });
@@ -271,25 +274,26 @@ describe("PaymentUponIoTLogic", () => {
             let result = await logic.trigger(
                 model,
                 makeRequest("ContractSigned", { contractId: "c1" }),
-                state
+                state,
+                hostTime()
             );
             state = result.state as ICounterState;
             expect(state.status).toBe("RUNNING");
 
             // 3. press 3 times
             for (let i = 0; i < 3; i++) {
-                result = await logic.trigger(model, makeRequest("SingleButtonPress"), state);
+                result = await logic.trigger(model, makeRequest("SingleButtonPress"), state, hostTime());
                 state = result.state as ICounterState;
             }
             expect(state.counter).toBe(3.0);
 
             // 4. undo one press
-            result = await logic.trigger(model, makeRequest("DoubleButtonPress"), state);
+            result = await logic.trigger(model, makeRequest("DoubleButtonPress"), state, hostTime());
             state = result.state as ICounterState;
             expect(state.counter).toBe(2.0);
 
             // 5. request payment (counter=2, amount=$20 expected in event)
-            result = await logic.trigger(model, makeRequest("LongButtonPress"), state);
+            result = await logic.trigger(model, makeRequest("LongButtonPress"), state, hostTime());
             expect((result.events[0] as any).amount.doubleValue).toBe(20.0);
             state = result.state as ICounterState;
 
@@ -297,7 +301,8 @@ describe("PaymentUponIoTLogic", () => {
             result = await logic.trigger(
                 model,
                 makeRequest("PaymentReceived", { amount: { $class: "org.accordproject.money@0.3.0.MonetaryAmount", doubleValue: 20.0, currencyCode: CurrencyCode.USD } }),
-                state
+                state,
+                hostTime()
             );
             state = result.state as ICounterState;
             expect(state.counter).toBe(0.0);
@@ -310,7 +315,7 @@ describe("PaymentUponIoTLogic", () => {
     describe("trigger — result shape", () => {
         it("should include $class and $timestamp on CounterResponse", async () => {
             const state = runningState({ counter: 1.0 });
-            const result = await logic.trigger(model, makeRequest("SingleButtonPress"), state);
+            const result = await logic.trigger(model, makeRequest("SingleButtonPress"), state, hostTime());
             expect(result.result.$class).toBe(`${NS}.CounterResponse`);
             // DateTime values are ISO 8601 strings
             expect(new Date(result.result.$timestamp).toISOString()).toBe(result.result.$timestamp);

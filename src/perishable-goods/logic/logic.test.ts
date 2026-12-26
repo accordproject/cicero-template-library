@@ -89,6 +89,9 @@ function makeRequest(overrides: Partial<IShipmentReceived> = {}): IShipmentRecei
     };
 }
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe("PerishableGoodsLogic", () => {
     let logic: PerishableGoodsLogic;
     let model: ITemplateModel;
@@ -121,13 +124,13 @@ describe("PerishableGoodsLogic", () => {
     describe("trigger — guard: unit count out of range", () => {
         it("should throw when unitCount is below minUnits", async () => {
             const request = makeRequest({ unitCount: 2999 });
-            await expect(logic.trigger(model, request, initialState))
+            await expect(logic.trigger(model, request, initialState, hostTime()))
                 .rejects.toThrow("Units received out of range for the contract");
         });
 
         it("should throw when unitCount is above maxUnits", async () => {
             const request = makeRequest({ unitCount: 3501 });
-            await expect(logic.trigger(model, request, initialState))
+            await expect(logic.trigger(model, request, initialState, hostTime()))
                 .rejects.toThrow("Units received out of range for the contract");
         });
 
@@ -136,7 +139,7 @@ describe("PerishableGoodsLogic", () => {
                 unitCount: 3000,
                 sensorReadings: [makeSensorReading(5, 80)], // within bounds
             });
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             expect(result.result.late).toBe(false);
         });
     });
@@ -147,7 +150,7 @@ describe("PerishableGoodsLogic", () => {
                 dueDate: new Date("2000-01-01T00:00:00Z"),
             });
             const request = makeRequest({ sensorReadings: [makeSensorReading(5, 80)] });
-            const result = await logic.trigger(pastDueModel, request, initialState);
+            const result = await logic.trigger(pastDueModel, request, initialState, hostTime());
             expect(result.result.late).toBe(true);
             expect(result.result.totalPrice).toBe(0.0);
             expect(result.events).toHaveLength(0);
@@ -157,7 +160,7 @@ describe("PerishableGoodsLogic", () => {
     describe("trigger — guard: no sensor readings", () => {
         it("should throw when sensorReadings array is empty", async () => {
             const request = makeRequest({ sensorReadings: [] });
-            await expect(logic.trigger(model, request, initialState))
+            await expect(logic.trigger(model, request, initialState, hostTime()))
                 .rejects.toThrow("No temperature readings received");
         });
     });
@@ -171,7 +174,7 @@ describe("PerishableGoodsLogic", () => {
                     makeSensorReading(10, 85),  // both in range
                 ],
             });
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             // payout = 1.5 * 3000 = 4500, penalty = 0
             expect(result.result.totalPrice).toBe(4500.0);
             expect(result.result.penalty).toBe(0.0);
@@ -190,7 +193,7 @@ describe("PerishableGoodsLogic", () => {
                 unitCount: 3000,
                 sensorReadings: [makeSensorReading(15, 80)], // temp > 13
             });
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             expect(result.result.totalPrice).toBeCloseTo(3300.0);
             expect(result.result.penalty).toBeCloseTo(1200.0);
         });
@@ -202,7 +205,7 @@ describe("PerishableGoodsLogic", () => {
                 unitCount: 3000,
                 sensorReadings: [makeSensorReading(0, 80)], // temp < 2
             });
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             expect(result.result.penalty).toBeCloseTo(1200.0);
         });
     });
@@ -216,7 +219,7 @@ describe("PerishableGoodsLogic", () => {
                 unitCount: 3000,
                 sensorReadings: [makeSensorReading(5, 65)], // humidity < 70
             });
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             expect(result.result.penalty).toBeCloseTo(3000.0);
             expect(result.result.totalPrice).toBeCloseTo(1500.0);
         });
@@ -229,7 +232,7 @@ describe("PerishableGoodsLogic", () => {
                 unitCount: 3000,
                 sensorReadings: [makeSensorReading(100, 10)], // both far outside bounds
             });
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             expect(result.result.totalPrice).toBeGreaterThanOrEqual(0);
         });
     });
@@ -240,11 +243,11 @@ describe("PerishableGoodsLogic", () => {
                 unitCount: 3000,
                 sensorReadings: [makeSensorReading(5, 80)],
             });
-            const result1 = await logic.trigger(model, request, initialState);
+            const result1 = await logic.trigger(model, request, initialState, hostTime());
             expect(result1.state.payoutMade).toBe(true);
             expect(result1.state.totalPaid).toBeCloseTo(4500.0);
 
-            const result2 = await logic.trigger(model, request, result1.state as IPerishableGoodsState);
+            const result2 = await logic.trigger(model, request, result1.state as IPerishableGoodsState, hostTime());
             expect(result2.state.totalPaid).toBeCloseTo(9000.0);
         });
     });
@@ -255,7 +258,7 @@ describe("PerishableGoodsLogic", () => {
                 unitCount: 3000,
                 sensorReadings: [makeSensorReading(5, 80)],
             });
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             expect(result.events).toHaveLength(1);
             const event: any = result.events[0];
             expect(event.$class).toBe(`${NS}.PerishableGoodsPaymentEvent`);
@@ -268,7 +271,7 @@ describe("PerishableGoodsLogic", () => {
         it("should emit no events for a late shipment", async () => {
             const pastDueModel = makeModel({ dueDate: new Date("2000-01-01T00:00:00Z") });
             const request = makeRequest({ sensorReadings: [makeSensorReading(5, 80)] });
-            const result = await logic.trigger(pastDueModel, request, initialState);
+            const result = await logic.trigger(pastDueModel, request, initialState, hostTime());
             expect(result.events).toHaveLength(0);
         });
     });
@@ -278,7 +281,7 @@ describe("PerishableGoodsLogic", () => {
             const request = makeRequest({
                 sensorReadings: [makeSensorReading(5, 80)],
             });
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             expect(result.result.$class).toBe(`${NS}.PriceCalculation`);
             // DateTime values are ISO 8601 strings
             expect(new Date(result.result.$timestamp).toISOString()).toBe(result.result.$timestamp);

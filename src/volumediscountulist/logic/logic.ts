@@ -12,7 +12,8 @@ class VolumeDiscountUListLogic extends TemplateLogic<ITemplateModel> {
         return match ? match.rate : undefined;
     }
 
-    async trigger(data: ITemplateModel, request: IVolumeDiscountRequest): Promise<VolumeDiscountResult> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IVolumeDiscountRequest, _state: unknown, now: string): Promise<VolumeDiscountResult> {
         const rate = this.findRate(request.netAnnualChargeVolume.doubleValue, data.rates);
         if (rate === undefined) {
             throw new Error('Could not find rate for that volume');
@@ -20,7 +21,7 @@ class VolumeDiscountUListLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 $class: 'org.accordproject.volumediscountulist@0.2.0.VolumeDiscountResponse',
-                $timestamp: new Date().toISOString(),
+                $timestamp: now,
                 discountRate: rate,
             },
         };

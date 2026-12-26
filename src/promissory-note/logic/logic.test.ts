@@ -18,6 +18,9 @@ const usd = (doubleValue: number) => ({
     currencyCode: 'USD',
 });
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('PromissoryNoteLogic', () => {
     let logic: PromissoryNoteLogic;
     let model: ITemplateModel;
@@ -53,7 +56,7 @@ describe('PromissoryNoteLogic', () => {
                 amountPaid: 100.0
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.promissorynote@0.2.0.Result');
             expect(result.result).toHaveProperty('$timestamp');
@@ -67,7 +70,7 @@ describe('PromissoryNoteLogic', () => {
                 amountPaid: 100.0
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             // Outstanding = 1000 - 100 = 900, compounded over ~426 days at 3%
             expect(result.result.outstandingBalance).toBeCloseTo(900 * Math.pow(1.03, 426 / 365), 0);
         });
@@ -80,7 +83,7 @@ describe('PromissoryNoteLogic', () => {
                 amountPaid: 0
             };
 
-            await expect(logic.trigger(badModel, request)).rejects.toThrow('Interest rate must be non-negative');
+            await expect(logic.trigger(badModel, request, undefined, hostTime())).rejects.toThrow('Interest rate must be non-negative');
         });
 
         it('should throw when amount is negative', async () => {
@@ -91,7 +94,7 @@ describe('PromissoryNoteLogic', () => {
                 amountPaid: 0
             };
 
-            await expect(logic.trigger(badModel, request)).rejects.toThrow('Amount must be non-negative');
+            await expect(logic.trigger(badModel, request, undefined, hostTime())).rejects.toThrow('Amount must be non-negative');
         });
 
         it('should throw when amount paid exceeds outstanding balance', async () => {
@@ -101,7 +104,7 @@ describe('PromissoryNoteLogic', () => {
                 amountPaid: 2000.0
             };
 
-            await expect(logic.trigger(model, request)).rejects.toThrow('Amount paid exceeds outstanding balance');
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow('Amount paid exceeds outstanding balance');
         });
 
         it('should return zero outstanding when fully paid', async () => {
@@ -111,7 +114,7 @@ describe('PromissoryNoteLogic', () => {
                 amountPaid: 1000.0
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.outstandingBalance).toBeCloseTo(0, 5);
         });
     });

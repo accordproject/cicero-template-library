@@ -47,6 +47,9 @@ describe.skip('DocuSignConnectLogic', () => {
         };
     });
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
     describe('init', () => {
         it('should initialize state with counter = 0', async () => {
             const result = await logic.init(model);
@@ -61,7 +64,7 @@ describe.skip('DocuSignConnectLogic', () => {
     describe('trigger', () => {
         it('should not count an envelope with non-matching status', async () => {
             const request = makeEnvelopeRequest('Voided');
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
 
             expect(result.result.counter).toBe(0);
             expect(result.result.output).toBe('Have received 0 contracts with status Completed');
@@ -71,7 +74,7 @@ describe.skip('DocuSignConnectLogic', () => {
 
         it('should count an envelope with matching status', async () => {
             const request = makeEnvelopeRequest('Completed');
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
 
             expect(result.result.counter).toBe(1);
             expect(result.result.output).toBe('Have received 1 contracts with status Completed');
@@ -81,7 +84,7 @@ describe.skip('DocuSignConnectLogic', () => {
 
         it('should emit a notification event on matching status', async () => {
             const request = makeEnvelopeRequest('Completed');
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
 
             const event = result.events[0] as any;
             expect(event.$class).toBe('org.accordproject.docusignconnect@0.1.0.DocuSignNotificationEvent');
@@ -92,10 +95,10 @@ describe.skip('DocuSignConnectLogic', () => {
         it('should accumulate count across multiple matching triggers', async () => {
             const request = makeEnvelopeRequest('Completed');
 
-            const result1 = await logic.trigger(model, request, initialState);
+            const result1 = await logic.trigger(model, request, initialState, hostTime());
             expect(result1.result.counter).toBe(1);
 
-            const result2 = await logic.trigger(model, request, result1.state as IDocuSignEnvelopeCounterState);
+            const result2 = await logic.trigger(model, request, result1.state as IDocuSignEnvelopeCounterState, hostTime());
             expect(result2.result.counter).toBe(2);
             expect(result2.result.output).toBe('Have received 2 contracts with status Completed');
         });
@@ -106,7 +109,7 @@ describe.skip('DocuSignConnectLogic', () => {
                 counter: 1
             };
             const request = makeEnvelopeRequest('Completed');
-            const result = await logic.trigger(model, request, stateWithOne);
+            const result = await logic.trigger(model, request, stateWithOne, hostTime());
 
             expect(result.result.counter).toBe(2);
             expect(result.result.output).toBe('Have received 2 contracts with status Completed');

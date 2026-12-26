@@ -13,6 +13,9 @@ declare global {
 import HelloWorldStateLogic from './logic';
 import { ITemplateModel, IMyRequest } from './generated/org.accordproject.helloworldstate@0.1.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('HelloWorldStateLogic', () => {
     let logic: HelloWorldStateLogic;
     let model: ITemplateModel;
@@ -43,7 +46,7 @@ describe('HelloWorldStateLogic', () => {
                 input: 'Accord Project',
             };
             const state = { $class: 'org.accordproject.helloworldstate@0.1.0.HelloWorldState', $identifier: 'test-id', counter: 0 };
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect(result.result.output).toContain('Hello World Accord Project');
             expect(result.result.output).toContain('0');
         });
@@ -55,7 +58,7 @@ describe('HelloWorldStateLogic', () => {
                 input: 'test',
             };
             const state = { $class: 'org.accordproject.helloworldstate@0.1.0.HelloWorldState', $identifier: 'test-id', counter: 5 };
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect((result.state as any).counter).toBe(6);
         });
     });

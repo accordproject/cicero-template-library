@@ -13,6 +13,9 @@ declare global {
 import MiniLateDeliveryAndPenaltyPaymentLogic from './logic';
 import { ITemplateModel, ILateRequest } from './generated/org.accordproject.minilatedeliveryandpenaltypayment@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('MiniLateDeliveryAndPenaltyPaymentLogic', () => {
     let logic: MiniLateDeliveryAndPenaltyPaymentLogic;
     let model: ITemplateModel;
@@ -43,7 +46,7 @@ describe('MiniLateDeliveryAndPenaltyPaymentLogic', () => {
                 deliveredAt: delivered,
                 goodsValue: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1000, currencyCode: 'USD' },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.events).toHaveLength(1);
             const event = result.events[0] as any;
             expect(event.$class).toBe('org.accordproject.minilatedeliveryandpenaltypayment@0.2.0.PaymentObligationEvent');

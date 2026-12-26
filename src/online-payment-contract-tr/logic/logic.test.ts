@@ -13,6 +13,9 @@ declare global {
 import OnlinePaymentContractTRLogic from './logic';
 import { ITemplateModel, IMyRequest } from './generated/org.accordproject.onlinepaymentcontracttr@0.1.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('OnlinePaymentContractTRLogic', () => {
     let logic: OnlinePaymentContractTRLogic;
     let model: ITemplateModel;
@@ -38,7 +41,7 @@ describe('OnlinePaymentContractTRLogic', () => {
                 $timestamp: new Date(),
                 input: 'test input',
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.output).toBe('test input');
             expect(result.result.$class).toBe('org.accordproject.onlinepaymentcontracttr@0.1.0.MyResponse');
         });
@@ -49,7 +52,7 @@ describe('OnlinePaymentContractTRLogic', () => {
                 $timestamp: new Date(),
                 input: 'hello',
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             // DateTime values are ISO 8601 strings
             expect(new Date(result.result.$timestamp).toISOString()).toBe(result.result.$timestamp);
         });

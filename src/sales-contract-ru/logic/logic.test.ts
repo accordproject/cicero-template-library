@@ -9,6 +9,9 @@
 import SalesContractRuLogic from './logic';
 import { ITemplateModel, IMyRequest } from './generated/org.accordproject.salescontractru@0.1.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('SalesContractRuLogic', () => {
     let logic: SalesContractRuLogic;
     let model: ITemplateModel;
@@ -37,7 +40,7 @@ describe('SalesContractRuLogic', () => {
                 input: 'Contract Valid'
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.salescontractru@0.1.0.MyResponse');
             expect(result.result).toHaveProperty('$timestamp');
@@ -51,7 +54,7 @@ describe('SalesContractRuLogic', () => {
                 input: 'Договор действителен'
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.output).toBe('Договор действителен');
         });
     });
