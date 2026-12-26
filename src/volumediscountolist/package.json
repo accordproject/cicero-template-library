@@ -1,6 +1,6 @@
 {
     "name": "volumediscountolist",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "A sample volume discount contract (ordered list).",
     "author": "Accord Project",
     "license": "Apache-2.0",
