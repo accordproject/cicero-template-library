@@ -1,7 +1,7 @@
 {
     "name": "hellomodule",
     "displayName": "Hello Module",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "This is the Hello World of Accord Project Templates, with two Ergo modules.",
     "author": "Accord Project",
     "license": "Apache-2.0",
