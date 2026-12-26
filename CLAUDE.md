@@ -60,6 +60,14 @@ function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmo
 }
 ```
 
+## Time in template logic
+
+Take the time from the arguments the engine passes to `trigger(data, request, state, now, utcOffset)` and `init(data, now, utcOffset)`, not from the clock: `now` is an ISO 8601 string and `utcOffset` is in minutes. `new Date()`, `Date.now()` and the local-time methods (`getMonth()`, `setDate()`, ...) make the same request give a different answer when it is replayed or runs on another host, and the render tests reject them.
+
+- `$timestamp: now`
+- Compare times with `new Date(now)`
+- For a calendar date, shift by the offset and use the UTC methods: `new Date(new Date(now).getTime() + utcOffset * 60 * 1000).getUTCMonth()`
+
 ## sample.json validation
 
 The render test deserializes `sample.json` via `template.getSerializer().fromJSON(data)`. This validates:

@@ -12,6 +12,9 @@ declare global {
 import DemandForecastLogic from './logic';
 import { ITemplateModel, IForecastRequest } from './generated/org.accordproject.demandforecast@0.1.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('DemandForecastLogic', () => {
     let logic: DemandForecastLogic;
     let model: ITemplateModel;
@@ -30,13 +33,21 @@ describe('DemandForecastLogic', () => {
     });
 
     describe('trigger', () => {
+        it('should take the year and quarter from the time of the request, at the UTC offset', async () => {
+            const request = { $class: 'org.accordproject.demandforecast@0.1.0.ForecastRequest', supplyForecast: 1200.0 } as any;
+            const at = async (utcOffset: number) => (await logic.trigger(model, request, undefined, '2025-12-31T20:00:00.000Z', utcOffset)).result;
+            expect(await at(0)).toMatchObject({ year: 2025, quarter: 4, $timestamp: '2025-12-31T20:00:00.000Z' });
+            expect(await at(330)).toMatchObject({ year: 2026, quarter: 1 });
+            expect(await at(-300)).toMatchObject({ year: 2025, quarter: 4 });
+        });
+
         it('should compute requiredPurchase as minimumPercentage of supplyForecast', async () => {
             const request: IForecastRequest = {
                 $class: 'org.accordproject.demandforecast@0.1.0.ForecastRequest',
                 $timestamp: new Date(),
                 supplyForecast: 1200.0
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime(), 0);
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.demandforecast@0.1.0.BindingResponse');
             expect(result.result).toHaveProperty('$timestamp');
@@ -49,7 +60,7 @@ describe('DemandForecastLogic', () => {
                 $timestamp: new Date(),
                 supplyForecast: 1000.0
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime(), 0);
 
             expect(result.result.quarter).toBeGreaterThanOrEqual(1);
             expect(result.result.quarter).toBeLessThanOrEqual(4);
@@ -62,7 +73,7 @@ describe('DemandForecastLogic', () => {
                 $timestamp: new Date(),
                 supplyForecast: 0.0
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime(), 0);
 
             expect(result.result.requiredPurchase).toBe(0.0);
         });
@@ -74,7 +85,7 @@ describe('DemandForecastLogic', () => {
                 $timestamp: new Date(),
                 supplyForecast: 500.0
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime(), 0);
 
             expect(result.result.requiredPurchase).toBeCloseTo(500.0, 5);
         });

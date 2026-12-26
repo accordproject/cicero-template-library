@@ -6,19 +6,17 @@ import {
     IPaymentObligationEvent,
 } from './generated/org.accordproject.onetimepaymenttr@0.2.0';
 
-// @ts-expect-error EngineResponse is injected by the runtime
 interface OneTimePaymentEngineResponse extends EngineResponse<IOneTimePaymentState> {
     result: IPaymentReceivedResponse;
-    state: object;
-    events: object[];
+    state: IOneTimePaymentState;
+    events: IPaymentObligationEvent[];
 }
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class OneTimePaymentLogic extends TemplateLogic<ITemplateModel, IOneTimePaymentState> {
 
-    // @ts-expect-error InitResponse is injected by the runtime
-    async init(data: ITemplateModel): Promise<InitResponse<IOneTimePaymentState>> {
-        const now = new Date();
+    // @ts-ignore InitResponse is injected by the runtime
+    async init(data: ITemplateModel, now: string): Promise<InitResponse<IOneTimePaymentState>> {
         const event: IPaymentObligationEvent = {
             $class: 'org.accordproject.onetimepaymenttr@0.2.0.PaymentObligationEvent',
             $timestamp: now,
@@ -35,12 +33,13 @@ class OneTimePaymentLogic extends TemplateLogic<ITemplateModel, IOneTimePaymentS
         };
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IPaymentReceived,
-        state: IOneTimePaymentState
+        state: IOneTimePaymentState,
+        now: string
     ): Promise<OneTimePaymentEngineResponse> {
-        const now = new Date();
         if (state.status !== 'INITIALIZED') {
             throw new Error('Payment has already been received.');
         }

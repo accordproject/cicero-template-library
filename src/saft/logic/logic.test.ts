@@ -12,6 +12,9 @@ declare global {
 import SaftLogic from './logic';
 import { ITemplateModel, ILaunch, ITerminate } from './generated/org.accordproject.saft@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('SaftLogic', () => {
     let logic: SaftLogic;
     let model: ITemplateModel;
@@ -50,7 +53,7 @@ describe('SaftLogic', () => {
                 exchangeRate: 123
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.saft@0.2.0.Payout');
             expect(result.result).toHaveProperty('$timestamp');
@@ -68,7 +71,7 @@ describe('SaftLogic', () => {
                 totalInvested: 129.934
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.saft@0.2.0.Payout');
             expect(result.result).toHaveProperty('$timestamp');
@@ -84,7 +87,7 @@ describe('SaftLogic', () => {
                 $timestamp: new Date()
             };
 
-            await expect(logic.trigger(model, request as any)).rejects.toThrow('Unknown request type');
+            await expect(logic.trigger(model, request as any, undefined, hostTime())).rejects.toThrow('Unknown request type');
         });
     });
 });

@@ -14,6 +14,9 @@ import { ITemplateModel, IRateObservation } from './generated/org.accordproject.
 
 const NS = 'org.accordproject.isda.irs@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('InterestRateSwapLogic', () => {
     let logic: InterestRateSwapLogic;
     let model: ITemplateModel;
@@ -60,7 +63,7 @@ describe('InterestRateSwapLogic', () => {
                 $class: `${NS}.RateObservation`,
                 $timestamp: new Date()
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', `${NS}.Result`);
             expect(result.result).toHaveProperty('$timestamp');
@@ -74,7 +77,7 @@ describe('InterestRateSwapLogic', () => {
                 $class: `${NS}.RateObservation`,
                 $timestamp: new Date()
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow('Fixed rate cannot be negative');
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow('Fixed rate cannot be negative');
         });
 
         it('should throw when notionalAmount is negative', async () => {
@@ -83,7 +86,7 @@ describe('InterestRateSwapLogic', () => {
                 $class: `${NS}.RateObservation`,
                 $timestamp: new Date()
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow('Notional amount cannot be negative');
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow('Notional amount cannot be negative');
         });
     });
 });

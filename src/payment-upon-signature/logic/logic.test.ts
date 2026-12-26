@@ -16,6 +16,9 @@ import {
     IPaymentUponSignatureState,
 } from './generated/org.accordproject.paymentuponssignature@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('PaymentUponSignatureLogic', () => {
     let logic: PaymentUponSignatureLogic;
     let model: ITemplateModel;
@@ -52,7 +55,7 @@ describe('PaymentUponSignatureLogic', () => {
                 $class: 'org.accordproject.paymentuponssignature@0.2.0.ContractSigned',
                 $timestamp: new Date(),
             };
-            const result = await logic.trigger(model, request, initializedState);
+            const result = await logic.trigger(model, request, initializedState, hostTime());
             expect((result.state as any).status).toBe('OBLIGATION_EMITTED');
             expect(result.events).toHaveLength(1);
             const event = result.events[0] as any;
@@ -67,7 +70,7 @@ describe('PaymentUponSignatureLogic', () => {
                 $timestamp: new Date(),
             };
             const state = { ...initializedState, status: 'OBLIGATION_EMITTED' };
-            await expect(logic.trigger(model, request, state)).rejects.toThrow();
+            await expect(logic.trigger(model, request, state, hostTime())).rejects.toThrow();
         });
     });
 
@@ -78,7 +81,7 @@ describe('PaymentUponSignatureLogic', () => {
                 $timestamp: new Date(),
             };
             const state = { ...initializedState, status: 'OBLIGATION_EMITTED' };
-            const result = await logic.trigger(model, request, state);
+            const result = await logic.trigger(model, request, state, hostTime());
             expect((result.state as any).status).toBe('COMPLETED');
             expect(result.events).toHaveLength(0);
         });
@@ -88,7 +91,7 @@ describe('PaymentUponSignatureLogic', () => {
                 $class: 'org.accordproject.paymentuponssignature@0.2.0.PaymentReceived',
                 $timestamp: new Date(),
             };
-            await expect(logic.trigger(model, request, initializedState)).rejects.toThrow();
+            await expect(logic.trigger(model, request, initializedState, hostTime())).rejects.toThrow();
         });
     });
 });

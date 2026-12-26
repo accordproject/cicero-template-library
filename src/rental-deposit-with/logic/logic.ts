@@ -18,18 +18,19 @@ function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmo
 
 type RentalDepositWithResponse = {
     result: IPropertyInspectionResponse;
-    events: object[];
+    events: IRentalDepositPaymentEvent[];
 };
 
 // @ts-ignore TemplateLogic is imported by the runtime
 class RentalDepositWithLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IProperyInspection): Promise<RentalDepositWithResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IProperyInspection, _state: unknown, now: string): Promise<RentalDepositWithResponse> {
         const totalPenalty = request.penalties.reduce((sum, penalty) => sum + penalty.amount.doubleValue, 0.0);
         const balance = data.depositAmount.doubleValue - totalPenalty;
 
         const event: IRentalDepositPaymentEvent = {
             $class: `${NS}.RentalDepositPaymentEvent`,
-            $timestamp: new Date(),
+            $timestamp: now,
             amount: monetary(balance, data.depositAmount.currencyCode),
             description: ''
         };
@@ -37,7 +38,7 @@ class RentalDepositWithLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 balance: monetary(balance, data.depositAmount.currencyCode),
-                $timestamp: new Date(),
+                $timestamp: now,
                 $class: `${NS}.PropertyInspectionResponse`
             },
             events: [event]

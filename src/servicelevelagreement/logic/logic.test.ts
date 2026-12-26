@@ -18,6 +18,9 @@ function monetaryAmount(doubleValue: number, currencyCode = 'USD') {
     };
 }
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('ServiceLevelAgreementLogic', () => {
     let logic: ServiceLevelAgreementLogic;
     let model: ITemplateModel;
@@ -51,7 +54,7 @@ describe('ServiceLevelAgreementLogic', () => {
                 last11MonthCredit: monetaryAmount(0.0),
                 last11MonthCharge: monetaryAmount(0.0)
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', `${NS}.InvoiceCredit`);
             expect(result.result.monthlyCredit.doubleValue).toBe(0.0);
@@ -67,7 +70,7 @@ describe('ServiceLevelAgreementLogic', () => {
                 last11MonthCredit: monetaryAmount(0.0),
                 last11MonthCharge: monetaryAmount(0.0)
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             // serviceCredit1 = 5% of monthlyCharge = 50.0
             expect(result.result.monthlyCredit.doubleValue).toBeGreaterThan(0.0);
@@ -83,7 +86,7 @@ describe('ServiceLevelAgreementLogic', () => {
                 last11MonthCredit: monetaryAmount(0.0),
                 last11MonthCharge: monetaryAmount(0.0)
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             // serviceCredit2 = 10% of monthlyCharge = 100.0
             expect(result.result.monthlyCredit.doubleValue).toBeGreaterThan(0.0);
@@ -100,7 +103,7 @@ describe('ServiceLevelAgreementLogic', () => {
                 last11MonthCredit: monetaryAmount(0.0),
                 last11MonthCharge: monetaryAmount(0.0)
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.monthlyCredit.doubleValue).toBeLessThanOrEqual(100.0); // 10% of 1000
         });
 
@@ -114,7 +117,7 @@ describe('ServiceLevelAgreementLogic', () => {
                 last11MonthCredit: monetaryAmount(0.0),
                 last11MonthCharge: monetaryAmount(0.0)
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow('Template variables must not be negative.');
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow('Template variables must not be negative.');
         });
 
         it('should throw when service level is out of 0-100 range', async () => {
@@ -126,7 +129,7 @@ describe('ServiceLevelAgreementLogic', () => {
                 last11MonthCredit: monetaryAmount(0.0),
                 last11MonthCharge: monetaryAmount(0.0)
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow('service level must be at least 0%');
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow('service level must be at least 0%');
         });
     });
 });

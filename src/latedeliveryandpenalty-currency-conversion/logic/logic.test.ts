@@ -13,6 +13,9 @@ declare global {
 import LateDeliveryAndPenaltyCurrencyConversionLogic from './logic';
 import { ITemplateModel, ILateDeliveryAndPenaltyRequest } from './generated/org.accordproject.latedeliveryandpenaltycurrencyconversion@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
     let logic: LateDeliveryAndPenaltyCurrencyConversionLogic;
     let model: ITemplateModel;
@@ -55,7 +58,7 @@ describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
                     rate: 1.1,
                 },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBe(0);
             expect(result.result.penalty.currencyCode).toBe('EUR');
             expect(result.result.buyerMayTerminate).toBe(true);
@@ -78,7 +81,7 @@ describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
                 },
             };
             // model has fromCurrency='USD', toCurrency='EUR' (different)
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeGreaterThan(0);
             expect(result.events).toHaveLength(1);
             const event = result.events[0] as any;
@@ -100,10 +103,10 @@ describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
                     rate: 1.5,
                 },
             };
-            const resultNoConversion = await logic.trigger(modelSameCurrency, request);
+            const resultNoConversion = await logic.trigger(modelSameCurrency, request, undefined, hostTime());
             // When same currency, rate is NOT applied; penalty should be less than when rate would multiply
             const modelDiffCurrency = { ...model, fromCurrency: 'USD', toCurrency: 'EUR' };
-            const resultWithConversion = await logic.trigger(modelDiffCurrency, request);
+            const resultWithConversion = await logic.trigger(modelDiffCurrency, request, undefined, hostTime());
             // With conversion rate of 1.5 the penalty is multiplied, so it should be larger
             expect(resultWithConversion.result.penalty.doubleValue).toBeGreaterThan(resultNoConversion.result.penalty.doubleValue);
         });
@@ -123,7 +126,7 @@ describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
                     rate: 0.79,
                 },
             };
-            const result = await logic.trigger(modelGBP, request);
+            const result = await logic.trigger(modelGBP, request, undefined, hostTime());
             const event = result.events[0] as any;
             expect(event.amount.currencyCode).toBe('GBP');
         });
@@ -149,7 +152,7 @@ describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
                     rate: 1.0,
                 },
             };
-            const result = await logic.trigger(modelHighPenalty, request);
+            const result = await logic.trigger(modelHighPenalty, request, undefined, hostTime());
             expect(result.result.penalty.doubleValue).toBeLessThanOrEqual(1000 * 0.55);
         });
 
@@ -170,7 +173,7 @@ describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
                     rate: 1.1,
                 },
             };
-            const result = await logic.trigger(modelShortTermination, request);
+            const result = await logic.trigger(modelShortTermination, request, undefined, hostTime());
             expect(result.result.buyerMayTerminate).toBe(true);
         });
 
@@ -190,7 +193,7 @@ describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
                     rate: 1.1,
                 },
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow('Cannot exercise late delivery before delivery date');
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow('Cannot exercise late delivery before delivery date');
         });
 
         it('should emit a PaymentObligationEvent with seller and buyer in description', async () => {
@@ -207,7 +210,7 @@ describe('LateDeliveryAndPenaltyCurrencyConversionLogic', () => {
                     rate: 1.1,
                 },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.events).toHaveLength(1);
             const event = result.events[0] as any;
             expect(event.$class).toBe('org.accordproject.latedeliveryandpenaltycurrencyconversion@0.2.0.PaymentObligationEvent');

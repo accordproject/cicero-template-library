@@ -10,7 +10,8 @@ function compoundInterestMultiple(annualInterest: number, numberOfDays: number):
 
 // @ts-ignore
 class PromissoryNoteLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IPayment): Promise<PromissoryNoteResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IPayment, _state: unknown, now: string): Promise<PromissoryNoteResponse> {
         if (data.interestRate < 0.0) {
             throw new Error('Interest rate must be non-negative');
         }
@@ -38,7 +39,7 @@ class PromissoryNoteLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 outstandingBalance: compounded,
-                $timestamp: new Date(),
+                $timestamp: now,
                 $class: 'org.accordproject.promissorynote@0.2.0.Result'
             }
         };

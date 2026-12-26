@@ -19,7 +19,8 @@ function compoundInterestMultiple(annualInterest: number, numberOfDays: number):
 
 // @ts-ignore TemplateLogic is imported by the runtime
 class InterestRateSwapLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IRateObservation): Promise<InterestRateSwapResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IRateObservation, _state: unknown, now: string): Promise<InterestRateSwapResponse> {
         if (data.fixedRate < 0.0) {
             throw new Error('Fixed rate cannot be negative');
         }
@@ -30,7 +31,7 @@ class InterestRateSwapLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 outstandingBalance: monetary(10.0, data.notionalAmount.currencyCode),
-                $timestamp: new Date(),
+                $timestamp: now,
                 $class: 'org.accordproject.isda.irs@0.2.0.Result'
             }
         };

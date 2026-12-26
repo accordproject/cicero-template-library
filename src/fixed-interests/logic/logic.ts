@@ -31,13 +31,14 @@ function monthlyPaymentFormula(loanAmount: number, rate: number, loanDuration: n
 
 // @ts-ignore TemplateLogic is imported by the runtime
 class FixedInterestsLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IFixedInterestsRequest): Promise<FixedInterestsResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IFixedInterestsRequest, _state: unknown, now: string): Promise<FixedInterestsResponse> {
         const monthly = monthlyPaymentFormula(data.loanAmount.doubleValue, data.rate, data.loanDuration);
 
         return {
             result: {
                 output: `loan for the amount of ${data.loanAmount.doubleValue}`,
-                $timestamp: new Date(),
+                $timestamp: now,
                 $class: 'org.accordproject.fixedinterests@0.2.0.FixedInterestsResponse'
             }
         };

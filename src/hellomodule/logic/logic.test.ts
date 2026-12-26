@@ -13,6 +13,9 @@ declare global {
 import HelloModuleLogic from './logic';
 import { ITemplateModel, IMyRequest } from './generated/org.accordproject.hellomodule@0.1.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('HelloModuleLogic', () => {
     let logic: HelloModuleLogic;
     let model: ITemplateModel;
@@ -34,7 +37,7 @@ describe('HelloModuleLogic', () => {
                 $timestamp: new Date(),
                 input: 'test',
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.output).toContain('Hello World (test)');
             expect(result.result.output).toContain('90 degrees');
             expect(result.result.$class).toBe('org.accordproject.hellomodule@0.1.0.MyResponse');

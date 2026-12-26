@@ -8,17 +8,16 @@ import {
     IPaymentObligationEvent,
 } from './generated/org.accordproject.fullpaymentupondsignature@0.2.0';
 
-// @ts-expect-error EngineResponse is injected by the runtime
 interface FullPaymentUponSignatureEngineResponse extends EngineResponse<IFullPaymentUponSignatureState> {
     result: IContractSignedResponse | IPaymentReceivedResponse;
-    state: object;
-    events: object[];
+    state: IFullPaymentUponSignatureState;
+    events: IPaymentObligationEvent[];
 }
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class FullPaymentUponSignatureLogic extends TemplateLogic<ITemplateModel, IFullPaymentUponSignatureState> {
 
-    // @ts-expect-error InitResponse is injected by the runtime
+    // @ts-ignore InitResponse is injected by the runtime
     async init(data: ITemplateModel): Promise<InitResponse<IFullPaymentUponSignatureState>> {
         return {
             state: {
@@ -29,12 +28,13 @@ class FullPaymentUponSignatureLogic extends TemplateLogic<ITemplateModel, IFullP
         };
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IContractSigned | IPaymentReceived,
-        state: IFullPaymentUponSignatureState
+        state: IFullPaymentUponSignatureState,
+        now: string
     ): Promise<FullPaymentUponSignatureEngineResponse> {
-        const now = new Date();
         const requestClass = (request as any).$class;
 
         if (requestClass.endsWith('.ContractSigned')) {

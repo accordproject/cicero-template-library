@@ -3,7 +3,7 @@ import type { IDuration } from './generated/org.accordproject.time@0.3.0';
 
 type LateInvoicePaymentResponse = {
     result: ILateInvoiceResponse;
-    events: object[];
+    events: IPaymentObligationEvent[];
 };
 
 type DurationUnit = IDuration['unit'];
@@ -22,21 +22,22 @@ class LateInvoiceWithPaymentLogic extends TemplateLogic<ITemplateModel> {
     private addDuration(date: Date, duration: IDuration): Date {
         const result = new Date(date.getTime());
         switch (duration.unit) {
-            case TemporalUnit.days:    result.setDate(result.getDate() + duration.amount); break;
-            case TemporalUnit.weeks:   result.setDate(result.getDate() + duration.amount * 7); break;
-            case TemporalUnit.hours:   result.setHours(result.getHours() + duration.amount); break;
-            case TemporalUnit.minutes: result.setMinutes(result.getMinutes() + duration.amount); break;
-            case TemporalUnit.seconds: result.setSeconds(result.getSeconds() + duration.amount); break;
+            case TemporalUnit.days:    result.setUTCDate(result.getUTCDate() + duration.amount); break;
+            case TemporalUnit.weeks:   result.setUTCDate(result.getUTCDate() + duration.amount * 7); break;
+            case TemporalUnit.hours:   result.setUTCHours(result.getUTCHours() + duration.amount); break;
+            case TemporalUnit.minutes: result.setUTCMinutes(result.getUTCMinutes() + duration.amount); break;
+            case TemporalUnit.seconds: result.setUTCSeconds(result.getUTCSeconds() + duration.amount); break;
             default: throw new Error(`Unsupported temporal unit: ${duration.unit}`);
         }
         return result;
     }
 
-    async trigger(data: ITemplateModel, request: ILateInvoiceRequest): Promise<LateInvoicePaymentResponse> {
-        const now = new Date();
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: ILateInvoiceRequest, _state: unknown, now: string): Promise<LateInvoicePaymentResponse> {
+        const currentTime = new Date(now);
         const terminationDate = this.addDuration(new Date(request.invoiceDue), data.maximumDelay);
 
-        if (now >= terminationDate) {
+        if (currentTime >= terminationDate) {
             return {
                 result: {
                     $class: 'org.accordproject.lateinvoicewithpayment@0.2.0.LateInvoiceResponse',

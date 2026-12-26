@@ -6,11 +6,12 @@ type HelloWorldResponse = {
 
 // @ts-ignore
 class HelloWorldLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IMyRequest): Promise<HelloWorldResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IMyRequest, _state: unknown, now: string): Promise<HelloWorldResponse> {
         return {
             result: {
                 output: `Hello ${data.name} ${request.input}`,
-                $timestamp: new Date(),
+                $timestamp: now,
                 $class: 'org.accordproject.helloworld@0.1.0.MyResponse'
             }
         };

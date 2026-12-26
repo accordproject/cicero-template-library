@@ -13,6 +13,9 @@ import {
     IShipmentReceived,
 } from './generated/org.accordproject.supplyagreementperishablegoods@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('SupplyAgreementPerishableGoodsLogic', () => {
     let logic: SupplyAgreementPerishableGoodsLogic;
     let model: ITemplateModel;
@@ -68,7 +71,7 @@ describe('SupplyAgreementPerishableGoodsLogic', () => {
     describe('trigger - normal case (within temperature and humidity range)', () => {
         it('should return full payout with no penalty', async () => {
             const request = makeRequest(3002, 5.0, 75.0); // temp and humidity in range
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.$class).toBe('org.accordproject.supplyagreementperishablegoods@0.2.0.PriceCalculation');
             expect(result.result.late).toBe(false);
@@ -83,7 +86,7 @@ describe('SupplyAgreementPerishableGoodsLogic', () => {
     describe('trigger - temperature breach', () => {
         it('should apply a penalty for temperature below minimum', async () => {
             const request = makeRequest(3002, 0.0, 75.0); // 2 degrees below min
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.late).toBe(false);
             // penalty per unit = (2.0 - 0.0) * 0.2 = 0.4 per reading
@@ -98,7 +101,7 @@ describe('SupplyAgreementPerishableGoodsLogic', () => {
         it('should return zero price when past due date', async () => {
             const pastModel = { ...model, dueDate: new Date('2000-01-01T00:00:00Z') };
             const request = makeRequest(3002, 5.0, 75.0);
-            const result = await logic.trigger(pastModel, request);
+            const result = await logic.trigger(pastModel, request, undefined, hostTime());
 
             expect(result.result.late).toBe(true);
             expect(result.result.totalPrice.doubleValue).toBe(0.0);
@@ -109,13 +112,13 @@ describe('SupplyAgreementPerishableGoodsLogic', () => {
     describe('trigger - unit count out of range', () => {
         it('should throw when unit count is below minimum', async () => {
             const request = makeRequest(100, 5.0, 75.0); // below minUnits=3000
-            await expect(logic.trigger(model, request))
+            await expect(logic.trigger(model, request, undefined, hostTime()))
                 .rejects.toThrow('Units received out of range for the contract.');
         });
 
         it('should throw when unit count is above maximum', async () => {
             const request = makeRequest(9999, 5.0, 75.0); // above maxUnits=5000
-            await expect(logic.trigger(model, request))
+            await expect(logic.trigger(model, request, undefined, hostTime()))
                 .rejects.toThrow('Units received out of range for the contract.');
         });
     });
@@ -134,7 +137,7 @@ describe('SupplyAgreementPerishableGoodsLogic', () => {
                     sensorReadings: [],
                 },
             };
-            await expect(logic.trigger(model, request))
+            await expect(logic.trigger(model, request, undefined, hostTime()))
                 .rejects.toThrow('No temperature readings received.');
         });
     });
@@ -142,7 +145,7 @@ describe('SupplyAgreementPerishableGoodsLogic', () => {
     describe('trigger - humidity breach', () => {
         it('should apply a penalty for humidity above maximum', async () => {
             const request = makeRequest(3002, 5.0, 95.0); // humidity above max=90
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result.late).toBe(false);
             // penalty per unit = (95.0 - 90.0) * 0.2 = 1.0 per reading

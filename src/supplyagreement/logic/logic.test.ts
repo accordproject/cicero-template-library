@@ -16,6 +16,9 @@ import {
     IDeliveryRequest,
 } from './generated/org.accordproject.supplyagreement@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('SupplyAgreementLogic', () => {
     let logic: SupplyAgreementLogic;
     let model: ITemplateModel;
@@ -71,6 +74,14 @@ describe('SupplyAgreementLogic', () => {
     });
 
     describe('trigger - demandForecast', () => {
+        it('should take the year and quarter from the time of the request, at the UTC offset', async () => {
+            const request = { $class: 'org.accordproject.supplyagreement@0.2.0.ForecastRequest', supplyForecast: 1000 } as any;
+            const at = async (utcOffset: number) =>
+                (await logic.trigger(model, request, initialState, '2025-12-31T20:00:00.000Z', utcOffset)).state.purchaseObligation;
+            expect(await at(0)).toMatchObject({ year: 2025, quarter: 4 });
+            expect(await at(330)).toMatchObject({ year: 2026, quarter: 1 });
+        });
+
         it('should set a purchase obligation based on forecast', async () => {
             const request: IForecastRequest = {
                 $class: 'org.accordproject.supplyagreement@0.2.0.ForecastRequest',
@@ -78,7 +89,7 @@ describe('SupplyAgreementLogic', () => {
                 $timestamp: new Date(),
                 supplyForecast: 1000,
             };
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime(), 0);
 
             expect(result.result.$class).toBe('org.accordproject.supplyagreement@0.2.0.ForecastResponse');
             expect(result.state.purchaseObligation).toBeDefined();
@@ -97,7 +108,19 @@ describe('SupplyAgreementLogic', () => {
                 $timestamp: new Date(),
                 supplyForecast: 1000,
             };
-            await expect(logic.trigger(futureModel, request, initialState))
+            await expect(logic.trigger(futureModel, request, initialState, hostTime(), 0))
+                .rejects.toThrow('Forecast was received before the effective date');
+        });
+
+        it('should throw if effectiveDate is in the future, given as the ISO string the engine passes', async () => {
+            const futureModel = { ...model, effectiveDate: '2099-01-01T00:00:00Z' };
+            const request: IForecastRequest = {
+                $class: 'org.accordproject.supplyagreement@0.2.0.ForecastRequest',
+                $identifier: 'req-1',
+                $timestamp: new Date().toISOString(),
+                supplyForecast: 1000,
+            };
+            await expect(logic.trigger(futureModel, request, initialState, hostTime(), 0))
                 .rejects.toThrow('Forecast was received before the effective date');
         });
     });
@@ -139,7 +162,7 @@ describe('SupplyAgreementLogic', () => {
                 },
             };
 
-            const result = await logic.trigger(model, request, stateWithPurchase);
+            const result = await logic.trigger(model, request, stateWithPurchase, hostTime(), 0);
             expect(result.result.$class).toBe('org.accordproject.supplyagreement@0.2.0.PurchaseResponse');
             expect(result.state.deliveryObligation).toBeDefined();
             expect(result.state.purchaseObligation).toBeUndefined();
@@ -159,7 +182,7 @@ describe('SupplyAgreementLogic', () => {
                     deliveryDate: new Date('2024-06-01T00:00:00Z'),
                 },
             };
-            await expect(logic.trigger(model, request, initialState))
+            await expect(logic.trigger(model, request, initialState, hostTime(), 0))
                 .rejects.toThrow('Cannot purchase without having submitted a demand forecast');
         });
     });
@@ -197,7 +220,7 @@ describe('SupplyAgreementLogic', () => {
                 ],
             };
 
-            const result = await logic.trigger(model, request, stateWithDelivery);
+            const result = await logic.trigger(model, request, stateWithDelivery, hostTime(), 0);
             expect(result.result.$class).toBe('org.accordproject.supplyagreement@0.2.0.DeliveryResponse');
             expect(result.state.paymentObligation).toBeDefined();
             expect(result.state.paymentObligation.amount.doubleValue).toBe(1000);
@@ -213,7 +236,7 @@ describe('SupplyAgreementLogic', () => {
                 $timestamp: new Date(),
                 products: [],
             };
-            await expect(logic.trigger(model, request, initialState))
+            await expect(logic.trigger(model, request, initialState, hostTime(), 0))
                 .rejects.toThrow('Cannot deliver without having submitted a purchase order');
         });
     });

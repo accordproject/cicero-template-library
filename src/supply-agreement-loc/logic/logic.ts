@@ -7,17 +7,16 @@ import {
     IDeliveryResponse,
 } from './generated/org.accordproject.supplyagreementloc@0.2.0';
 
-// @ts-expect-error EngineResponse is injected by the runtime
 interface SupplyAgreementLocResponse extends EngineResponse<ISupplyAgreementState> {
     result: IDeliveryResponse;
-    state: object;
-    events: object[];
+    state: ISupplyAgreementState;
+    events: never[];
 }
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class SupplyAgreementLocLogic extends TemplateLogic<ITemplateModel, ISupplyAgreementState> {
 
-    // @ts-expect-error InitResponse is injected by the runtime
+    // @ts-ignore InitResponse is injected by the runtime
     async init(data: ITemplateModel): Promise<InitResponse<ISupplyAgreementState>> {
         return {
             state: {
@@ -28,13 +27,15 @@ class SupplyAgreementLocLogic extends TemplateLogic<ITemplateModel, ISupplyAgree
         };
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: ISensorReading | ICheckContract,
-        state: ISupplyAgreementState
+        state: ISupplyAgreementState,
+        now: string
     ): Promise<SupplyAgreementLocResponse> {
         const requestClass = request.$class;
-        const now = new Date();
+        const currentTime = new Date(now);
 
         if (requestClass === 'org.accordproject.supplyagreementloc@0.2.0.SensorReading') {
             const reading = request as ISensorReading;
@@ -42,7 +43,7 @@ class SupplyAgreementLocLogic extends TemplateLogic<ITemplateModel, ISupplyAgree
                 $class: 'org.accordproject.supplyagreementloc@0.2.0.SensorReadingData',
                 temperature: reading.temperature,
                 humidity: reading.humidity,
-                readingTime: now.toISOString(),
+                readingTime: now,
             };
             const updatedReadings = [...state.sensorReadings, readingData];
 
@@ -64,7 +65,7 @@ class SupplyAgreementLocLogic extends TemplateLogic<ITemplateModel, ISupplyAgree
             };
         } else if (requestClass === 'org.accordproject.supplyagreementloc@0.2.0.CheckContract') {
             const executionDate = new Date(data.executionDate);
-            const elapsedMs = now.getTime() - executionDate.getTime();
+            const elapsedMs = currentTime.getTime() - executionDate.getTime();
             // Convert elapsed time to hours, then days
             const elapsedHours = elapsedMs / (1000 * 60 * 60);
             const numberOfDays = elapsedHours / 24;

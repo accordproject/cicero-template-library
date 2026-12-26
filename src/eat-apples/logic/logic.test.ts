@@ -13,6 +13,9 @@ declare global {
 import EatApplesLogic from './logic';
 import { ITemplateModel, IFood } from './generated/org.accordproject.eatapples@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('EatApplesLogic', () => {
     let logic: EatApplesLogic;
     let model: ITemplateModel;
@@ -37,7 +40,7 @@ describe('EatApplesLogic', () => {
                 produce: 'apple',
                 price: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 1.49, currencyCode: 'USD' },
             };
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.notice).toBe('Very healthy!');
             expect(response.events).toHaveLength(1);
             const bill = response.events[0] as any;
@@ -53,7 +56,7 @@ describe('EatApplesLogic', () => {
                 produce: 'banana',
                 price: { $class: 'org.accordproject.money@0.3.0.MonetaryAmount', doubleValue: 0.99, currencyCode: 'USD' },
             };
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.notice).toBe("You're fired!");
             expect(response.events).toHaveLength(0);
         });

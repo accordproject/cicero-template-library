@@ -35,7 +35,8 @@ function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmo
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class MiniLateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: ILateRequest): Promise<MiniLateDeliveryResponse> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: ILateRequest, _state: unknown, now: string): Promise<MiniLateDeliveryResponse> {
         const agreed = new Date(request.agreedDelivery);
         const delivery = new Date(request.deliveredAt);
 
@@ -53,7 +54,7 @@ class MiniLateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 $class: 'org.accordproject.minilatedeliveryandpenalty@0.2.0.LateResponse',
-                $timestamp: new Date(),
+                $timestamp: now,
                 penalty: monetary(penaltyValue, request.goodsValue.currencyCode),
                 buyerMayTerminate,
             },

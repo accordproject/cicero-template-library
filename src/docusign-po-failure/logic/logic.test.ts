@@ -105,6 +105,9 @@ describe.skip('PurchaseOrderFailureLogic', () => {
         };
     });
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
     describe('init', () => {
         it('should initialize state with empty pastFailures and zero count', async () => {
             const result = await logic.init(model);
@@ -123,7 +126,7 @@ describe.skip('PurchaseOrderFailureLogic', () => {
             const futureDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
             const request = makeEnvelopeRequest(futureDate, 2000, 'USD');
 
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
 
             expect(result.result.penaltyAmount.doubleValue).toBe(0.0);
             expect(result.result.penaltyAmount.currencyCode).toBe('USD');
@@ -145,7 +148,7 @@ describe.skip('PurchaseOrderFailureLogic', () => {
                 ]
             };
 
-            await expect(logic.trigger(model, request, initialState))
+            await expect(logic.trigger(model, request, initialState, hostTime()))
                 .rejects.toThrow('Could not find a deliveryDate tab');
         });
 
@@ -173,7 +176,7 @@ describe.skip('PurchaseOrderFailureLogic', () => {
                 ]
             };
 
-            await expect(logic.trigger(model, request, initialState))
+            await expect(logic.trigger(model, request, initialState, hostTime()))
                 .rejects.toThrow('Could not find an actualPrice tab');
         });
 
@@ -182,7 +185,7 @@ describe.skip('PurchaseOrderFailureLogic', () => {
             const deliveryDate = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
             const request = makeEnvelopeRequest(deliveryDate, 2000, 'USD');
 
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
 
             // 5% of 2000 = 100
             expect(result.result.penaltyAmount).toBeCloseTo(100, 1);
@@ -196,7 +199,7 @@ describe.skip('PurchaseOrderFailureLogic', () => {
             const deliveryDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
             const request = makeEnvelopeRequest(deliveryDate, 2000, 'USD');
 
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
 
             // 10% of 2000 = 200
             expect(result.result.penaltyAmount).toBeCloseTo(200, 1);
@@ -207,7 +210,7 @@ describe.skip('PurchaseOrderFailureLogic', () => {
             const deliveryDate = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString();
             const request = makeEnvelopeRequest(deliveryDate, 2000, 'USD');
 
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
 
             // 50% of 2000 = 1000
             expect(result.result.penaltyAmount).toBeCloseTo(1000, 1);
@@ -224,7 +227,7 @@ describe.skip('PurchaseOrderFailureLogic', () => {
             const deliveryDate = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString();
             const request = makeEnvelopeRequest(deliveryDate, 2000, 'USD');
 
-            const result = await logic.trigger(model, request, stateWithFailures);
+            const result = await logic.trigger(model, request, stateWithFailures, hostTime());
 
             // 50% of 2000 + 99.99 = 1099.99
             expect(result.result.penaltyAmount).toBeCloseTo(1099.99, 1);
@@ -234,7 +237,7 @@ describe.skip('PurchaseOrderFailureLogic', () => {
             const deliveryDate = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
             const request = makeEnvelopeRequest(deliveryDate, 2000, 'USD');
 
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
             const newState = result.state as IPurchaseOrderFailureState;
 
             expect(newState.nbPastFailures).toBe(1);

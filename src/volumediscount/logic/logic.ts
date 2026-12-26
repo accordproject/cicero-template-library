@@ -6,7 +6,8 @@ type VolumeDiscountResult = {
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class VolumeDiscountLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: IVolumeDiscountRequest): Promise<VolumeDiscountResult> {
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: IVolumeDiscountRequest, _state: unknown, now: string): Promise<VolumeDiscountResult> {
         let discountRate: number;
         const chargeVolume = request.netAnnualChargeVolume.doubleValue;
         if (chargeVolume < data.firstVolume) {
@@ -19,7 +20,7 @@ class VolumeDiscountLogic extends TemplateLogic<ITemplateModel> {
         return {
             result: {
                 $class: 'org.accordproject.volumediscount@0.2.0.VolumeDiscountResponse',
-                $timestamp: new Date(),
+                $timestamp: now,
                 discountRate,
             },
         };

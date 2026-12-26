@@ -13,6 +13,9 @@ declare global {
 import HelloWorldLogic from './logic';
 import { ITemplateModel, IMyRequest } from './generated/org.accordproject.helloworld@0.1.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('HelloWorldLogic', () => {
     let logic: HelloWorldLogic;
     let model: ITemplateModel;
@@ -34,10 +37,11 @@ describe('HelloWorldLogic', () => {
                 $timestamp: new Date(),
                 input: 'Accord Project',
             };
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.output).toBe('Hello World Accord Project');
             expect(response.result.$class).toBe('org.accordproject.helloworld@0.1.0.MyResponse');
-            expect(response.result.$timestamp).toBeInstanceOf(Date);
+            // DateTime values are ISO 8601 strings
+            expect(new Date(response.result.$timestamp).toISOString()).toBe(response.result.$timestamp);
         });
 
         it('should include the name from template data', async () => {
@@ -47,7 +51,7 @@ describe('HelloWorldLogic', () => {
                 $timestamp: new Date(),
                 input: 'everyone',
             };
-            const response = await logic.trigger(model, request);
+            const response = await logic.trigger(model, request, undefined, hostTime());
             expect(response.result.output).toBe('Hello Alice everyone');
         });
     });

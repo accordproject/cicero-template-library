@@ -33,6 +33,9 @@ function monetaryAmount(doubleValue: number, currencyCode = 'EUR') {
     };
 }
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('InstallmentSaleLogic', () => {
     let logic: InstallmentSaleLogic;
     let model: ITemplateModel;
@@ -83,7 +86,7 @@ describe('InstallmentSaleLogic', () => {
                 $timestamp: new Date(),
                 amount: monetaryAmount(2500.0),
             };
-            const result = await logic.trigger(model, request, initialState);
+            const result = await logic.trigger(model, request, initialState, hostTime());
 
             expect(result.result).toHaveProperty('$class', `${NS}.Balance`);
             expect(result.result.total_paid.doubleValue).toBeCloseTo(2500.0, 2);
@@ -98,7 +101,7 @@ describe('InstallmentSaleLogic', () => {
                 $timestamp: new Date(),
                 amount: monetaryAmount(100.0),
             };
-            await expect(logic.trigger(model, request, initialState)).rejects.toThrow('Underpaying is forbidden.');
+            await expect(logic.trigger(model, request, initialState, hostTime())).rejects.toThrow('Underpaying is forbidden.');
         });
 
         it('should reject a payment in a different currency', async () => {
@@ -107,7 +110,7 @@ describe('InstallmentSaleLogic', () => {
                 $timestamp: new Date(),
                 amount: monetaryAmount(2500.0, 'USD'),
             };
-            await expect(logic.trigger(model, request, initialState)).rejects.toThrow('same currency');
+            await expect(logic.trigger(model, request, initialState, hostTime())).rejects.toThrow('same currency');
         });
 
         it('should accumulate state across multiple payments', async () => {
@@ -116,8 +119,8 @@ describe('InstallmentSaleLogic', () => {
                 $timestamp: new Date(),
                 amount: monetaryAmount(2500.0),
             };
-            const result1 = await logic.trigger(model, request, initialState);
-            const result2 = await logic.trigger(model, request, result1.state as IInstallmentSaleState);
+            const result1 = await logic.trigger(model, request, initialState, hostTime());
+            const result2 = await logic.trigger(model, request, result1.state as IInstallmentSaleState, hostTime());
 
             expect(result2.result.total_paid.doubleValue).toBeCloseTo(5000.0, 2);
             expect((result2.state as IInstallmentSaleState).next_payment_month).toBe(5);
@@ -133,7 +136,7 @@ describe('InstallmentSaleLogic', () => {
                 $timestamp: new Date(),
                 amount: monetaryAmount(2500.0),
             };
-            await expect(logic.trigger(model, request, lateState)).rejects.toThrow('please pay the last installment instead');
+            await expect(logic.trigger(model, request, lateState, hostTime())).rejects.toThrow('please pay the last installment instead');
         });
     });
 
@@ -151,7 +154,7 @@ describe('InstallmentSaleLogic', () => {
                 $timestamp: new Date(),
                 amount: monetaryAmount(1000.0),
             };
-            const result = await logic.trigger(model, request, closeState);
+            const result = await logic.trigger(model, request, closeState, hostTime());
 
             expect(result.result.balance.doubleValue).toBe(0.0);
             expect((result.state as IInstallmentSaleState).status).toBe(ContractStatus.Fulfilled);
@@ -168,7 +171,7 @@ describe('InstallmentSaleLogic', () => {
                 $timestamp: new Date(),
                 amount: monetaryAmount(999.0),
             };
-            await expect(logic.trigger(model, request, closeState)).rejects.toThrow('sum of remaining balance');
+            await expect(logic.trigger(model, request, closeState, hostTime())).rejects.toThrow('sum of remaining balance');
         });
     });
 });

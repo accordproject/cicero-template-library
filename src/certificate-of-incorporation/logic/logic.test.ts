@@ -45,6 +45,9 @@ describe.skip('CertificateOfIncorporationLogic', () => {
         };
     });
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
     describe('trigger', () => {
         it('should return a response with a timestamp', async () => {
             const request = {
@@ -53,7 +56,7 @@ describe.skip('CertificateOfIncorporationLogic', () => {
                 contract: 'MY_CONTRACT'
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toBeDefined();
             expect(result.result.$class).toBeDefined();
@@ -67,7 +70,7 @@ describe.skip('CertificateOfIncorporationLogic', () => {
                 contract: 'MY_CONTRACT'
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(Array.isArray(result.events)).toBe(true);
             expect(result.events).toHaveLength(1);
@@ -87,7 +90,7 @@ describe.skip('CertificateOfIncorporationLogic', () => {
                 contract: 'MY_CONTRACT'
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             const event = result.events[0] as any;
 
             expect(new Date(event.incorporationDate).toISOString())
@@ -104,7 +107,7 @@ describe.skip('CertificateOfIncorporationLogic', () => {
                 contract: 'MY_CONTRACT'
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             const event = result.events[0] as any;
 
             expect(event.companyName).toBe('Beta LLC');

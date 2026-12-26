@@ -4,7 +4,7 @@ import { IMonetaryAmount, CurrencyCode } from './generated/org.accordproject.mon
 
 type SimpleLateDeliveryResponse = {
     result: ISimpleLateDeliveryAndPenaltyResponse;
-    events: object[];
+    events: IPaymentObligationEvent[];
 };
 
 function durationToDays(duration: IDuration): number {
@@ -26,16 +26,17 @@ function monetary(doubleValue: number, currencyCode: CurrencyCode): IMonetaryAmo
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class SimpleLateDeliveryAndPenaltyLogic extends TemplateLogic<ITemplateModel> {
-    async trigger(data: ITemplateModel, request: ISimpleLateDeliveryAndPenaltyRequest): Promise<SimpleLateDeliveryResponse> {
-        const now = new Date();
+    // @ts-ignore now is passed by the runtime
+    async trigger(data: ITemplateModel, request: ISimpleLateDeliveryAndPenaltyRequest, _state: unknown, now: string): Promise<SimpleLateDeliveryResponse> {
+        const currentTime = new Date(now);
         const agreed = new Date(request.agreedDelivery);
         const currencyCode = request.goodsValue.currencyCode;
 
-        if (agreed >= now) {
+        if (agreed >= currentTime) {
             throw new Error('Cannot exercise late delivery before delivery date');
         }
 
-        const diffMs = now.getTime() - agreed.getTime();
+        const diffMs = currentTime.getTime() - agreed.getTime();
         const diffDays = diffMs / (1000 * 60 * 60 * 24);
         const penaltyDurationDays = durationToDays(data.penaltyDuration);
         const diffRatio = diffDays / penaltyDurationDays;

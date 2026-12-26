@@ -17,6 +17,9 @@ function monetaryAmount(doubleValue: number, currencyCode = 'USD') {
     };
 }
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('SafteLogic', () => {
     let logic: SafteLogic;
     let model: ITemplateModel;
@@ -50,7 +53,7 @@ describe('SafteLogic', () => {
                 tokenPrice: monetaryAmount(1.23)
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.safte@0.2.0.TokenShare');
             expect(result.result).toHaveProperty('$timestamp');
@@ -70,7 +73,7 @@ describe('SafteLogic', () => {
                 sharePrice: monetaryAmount(3.00)
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.safte@0.2.0.EquityShare');
             expect(result.result).toHaveProperty('$timestamp');
@@ -90,7 +93,7 @@ describe('SafteLogic', () => {
                 cause: 'Went Shopping'
             };
 
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.safte@0.2.0.PayOut');
             expect(result.result).toHaveProperty('$timestamp');
@@ -106,7 +109,7 @@ describe('SafteLogic', () => {
                 $timestamp: new Date()
             };
 
-            await expect(logic.trigger(model, request as any)).rejects.toThrow('Unknown request type');
+            await expect(logic.trigger(model, request as any, undefined, hostTime())).rejects.toThrow('Unknown request type');
         });
     });
 });

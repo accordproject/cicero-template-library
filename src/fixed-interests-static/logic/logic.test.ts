@@ -12,6 +12,9 @@ declare global {
 import FixedInterestsStaticLogic from './logic';
 import { ITemplateModel, IFixedInterestsStaticRequest } from './generated/org.accordproject.fixedinterestsstatic@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('FixedInterestsStaticLogic', () => {
     let logic: FixedInterestsStaticLogic;
     let model: ITemplateModel;
@@ -37,7 +40,7 @@ describe('FixedInterestsStaticLogic', () => {
                 $timestamp: new Date(),
                 input: 'test'
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
 
             expect(result.result).toHaveProperty('$class', 'org.accordproject.fixedinterestsstatic@0.2.0.FixedInterestsStaticResponse');
             expect(result.result).toHaveProperty('$timestamp');

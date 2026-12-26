@@ -9,6 +9,9 @@
 import VolumeDiscountOListLogic from './logic';
 import { ITemplateModel, IVolumeDiscountRequest } from './generated/org.accordproject.volumediscountolist@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('VolumeDiscountOListLogic', () => {
     let logic: VolumeDiscountOListLogic;
     let model: ITemplateModel;
@@ -38,7 +41,7 @@ describe('VolumeDiscountOListLogic', () => {
                     currencyCode: 'USD',
                 },
             };
-            const result = await logic.trigger(model, request);
+            const result = await logic.trigger(model, request, undefined, hostTime());
             expect(result.result.discountRate).toBe(3.0);
         });
 
@@ -52,7 +55,7 @@ describe('VolumeDiscountOListLogic', () => {
                     currencyCode: 'USD',
                 },
             };
-            await expect(logic.trigger(model, request)).rejects.toThrow();
+            await expect(logic.trigger(model, request, undefined, hostTime())).rejects.toThrow();
         });
     });
 });

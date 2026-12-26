@@ -8,23 +8,30 @@ type AcceptanceOfDeliveryResponse = {
     result: IInspectionResponse;
 };
 
+type InspectionStatusValue = IInspectionResponse['status'];
+
+// The generated InspectionStatus is a TypeScript enum; its values are written here
+// so that the logic does not import a value from the generated files at runtime.
 const InspectionStatus = {
-    PASSED_TESTING: 'PASSED_TESTING',
-    FAILED_TESTING: 'FAILED_TESTING',
-    OUTSIDE_INSPECTION_PERIOD: 'OUTSIDE_INSPECTION_PERIOD',
-} as const satisfies Record<string, IInspectionResponse['status']>;
+    PASSED_TESTING: 'PASSED_TESTING' as InspectionStatusValue,
+    FAILED_TESTING: 'FAILED_TESTING' as InspectionStatusValue,
+    OUTSIDE_INSPECTION_PERIOD: 'OUTSIDE_INSPECTION_PERIOD' as InspectionStatusValue,
+};
 
 // @ts-ignore TemplateLogic is injected by the runtime
 class AcceptanceOfDeliveryLogic extends TemplateLogic<ITemplateModel> {
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
-        request: IInspectDeliverable
+        request: IInspectDeliverable,
+        _state: unknown,
+        now: string
     ): Promise<AcceptanceOfDeliveryResponse> {
-        const now = new Date();
+        const currentTime = new Date(now);
         const received = new Date(request.deliverableReceivedAt);
 
-        if (received > now) {
+        if (received > currentTime) {
             throw new Error('Transaction time is before the deliverable date.');
         }
 
@@ -34,7 +41,7 @@ class AcceptanceOfDeliveryLogic extends TemplateLogic<ITemplateModel> {
         const inspectionDeadline = new Date(received.getTime() + data.businessDays * MS_PER_DAY);
 
         let status: IInspectionResponse['status'];
-        if (now > inspectionDeadline) {
+        if (currentTime > inspectionDeadline) {
             status = InspectionStatus.OUTSIDE_INSPECTION_PERIOD;
         } else if (request.inspectionPassed) {
             status = InspectionStatus.PASSED_TESTING;

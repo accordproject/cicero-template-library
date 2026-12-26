@@ -16,6 +16,9 @@ import {
     ICheckContract,
 } from './generated/org.accordproject.supplyagreementloc@0.2.0';
 
+// The engine passes the time of the request to the logic as an ISO 8601 string
+const hostTime = () => new Date().toISOString();
+
 describe('SupplyAgreementLocLogic', () => {
     let logic: SupplyAgreementLocLogic;
     let model: ITemplateModel;
@@ -111,7 +114,7 @@ describe('SupplyAgreementLocLogic', () => {
                 temperature: 25,
                 humidity: 50,
             };
-            const result = await logic.trigger(model, reading, initialState);
+            const result = await logic.trigger(model, reading, initialState, hostTime());
 
             expect(result.result.$class).toBe('org.accordproject.supplyagreementloc@0.2.0.DeliveryResponse');
             expect(result.result.inGoodOrder).toBe(true);
@@ -127,8 +130,8 @@ describe('SupplyAgreementLocLogic', () => {
                 temperature: 25,
                 humidity: 50,
             };
-            const result1 = await logic.trigger(model, reading, initialState);
-            const result2 = await logic.trigger(model, { ...reading, $identifier: 'reading-2' }, result1.state as ISupplyAgreementState);
+            const result1 = await logic.trigger(model, reading, initialState, hostTime());
+            const result2 = await logic.trigger(model, { ...reading, $identifier: 'reading-2' }, result1.state as ISupplyAgreementState, hostTime());
 
             expect(result2.state.sensorReadings).toHaveLength(2);
         });
@@ -150,7 +153,7 @@ describe('SupplyAgreementLocLogic', () => {
                 $timestamp: new Date(),
             };
             // No readings needed for 1 second, frequency 1/day = ~0 required
-            const result = await logic.trigger(recentModel, checkRequest, initialState);
+            const result = await logic.trigger(recentModel, checkRequest, initialState, hostTime());
             expect(result.result.$class).toBe('org.accordproject.supplyagreementloc@0.2.0.DeliveryResponse');
             expect(result.result.inGoodOrder).toBe(true);
         });
@@ -167,7 +170,7 @@ describe('SupplyAgreementLocLogic', () => {
                 $identifier: 'check-1',
                 $timestamp: new Date(),
             };
-            const result = await logic.trigger(pastModel, checkRequest, initialState);
+            const result = await logic.trigger(pastModel, checkRequest, initialState, hostTime());
             expect(result.result.inGoodOrder).toBe(false);
             expect(result.result.message).toContain('Insufficient sensor readings');
         });

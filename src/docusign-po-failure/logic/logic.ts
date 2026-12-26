@@ -71,17 +71,16 @@ interface IDocuSignEnvelopeInformation {
     recipients?: IRecipient[];
 }
 
-// @ts-expect-error EngineResponse is imported by the runtime
 interface PurchaseOrderResponse extends EngineResponse<IPurchaseOrderFailureState> {
     result: IPurchaseOrderFailureResponse;
-    state: object;
-    events: object[];
+    state: IPurchaseOrderFailureState;
+    events: IPurchaseOrderPaymentEvent[];
 }
 
 // @ts-ignore TemplateLogic is imported by the runtime
 class PurchaseOrderFailureLogic extends TemplateLogic<ITemplateModel, IPurchaseOrderFailureState> {
 
-    // @ts-expect-error InitResponse is imported by the runtime
+    // @ts-ignore InitResponse is imported by the runtime
     async init(data: ITemplateModel): Promise<InitResponse<IPurchaseOrderFailureState>> {
         return {
             state: {
@@ -149,16 +148,18 @@ class PurchaseOrderFailureLogic extends TemplateLogic<ITemplateModel, IPurchaseO
         return (tab as ITextTabStatus).tabValue;
     }
 
-    private failuresInRange(pastFailures: string[], rangeDuration: IDuration): string[] {
+    private failuresInRange(pastFailures: string[], rangeDuration: IDuration, now: string): string[] {
         const rangeMs = this.convertDurationToMilliseconds(rangeDuration);
-        const cutoff = new Date(Date.now() - rangeMs);
+        const cutoff = new Date(new Date(now).getTime() - rangeMs);
         return pastFailures.filter(d => new Date(d) > cutoff);
     }
 
+    // @ts-ignore now is passed by the runtime
     async trigger(
         data: ITemplateModel,
         request: IDocuSignEnvelopeInformation,
-        state: IPurchaseOrderFailureState
+        state: IPurchaseOrderFailureState,
+        now: string
     ): Promise<PurchaseOrderResponse> {
         const deliveryDate = this.getDateTabFromRecipients(request, 'deliveryDate');
         if (!deliveryDate) {
@@ -185,15 +186,15 @@ class PurchaseOrderFailureLogic extends TemplateLogic<ITemplateModel, IPurchaseO
         const lateTwoMs = this.convertDurationToMilliseconds(lateTwoDuration);
         const lateThreeMs = this.convertDurationToMilliseconds(lateThreeDuration);
 
-        const now = Date.now();
+        const currentTime = new Date(now).getTime();
         const deliveryMs = deliveryDate.getTime();
 
         // Check if delivery is late at all
-        if (now <= deliveryMs + lateOneMs) {
+        if (currentTime <= deliveryMs + lateOneMs) {
             return {
                 result: {
                     $class: 'org.accordproject.docusignpofailure@0.2.0.PurchaseOrderFailureResponse',
-                    $timestamp: new Date(),
+                    $timestamp: now,
                     penaltyAmount: monetary(0.0, currencyCode)
                 },
                 state: { ...state },
@@ -203,19 +204,20 @@ class PurchaseOrderFailureLogic extends TemplateLogic<ITemplateModel, IPurchaseO
 
         // Determine penalty percentage based on lateness tier
         let penaltyPercent: number;
-        if (now > deliveryMs + lateThreeMs) {
+        if (currentTime > deliveryMs + lateThreeMs) {
             penaltyPercent = data.lateThreePercent;
-        } else if (now > deliveryMs + lateTwoMs) {
+        } else if (currentTime > deliveryMs + lateTwoMs) {
             penaltyPercent = data.lateTwoPercent;
         } else {
             penaltyPercent = data.lateOnePercent;
         }
 
         // Update past failures within range
-        const pastFailureDates = state.pastFailures.map(d => d.toISOString());
+        // DateTime values are ISO 8601 strings
         const updatedFailures = this.failuresInRange(
-            [...pastFailureDates, deliveryDate.toISOString()],
-            failureRangeDuration
+            [...state.pastFailures, deliveryDate.toISOString()],
+            failureRangeDuration,
+            now
         );
         const nbFailures = updatedFailures.length;
 
@@ -228,13 +230,13 @@ class PurchaseOrderFailureLogic extends TemplateLogic<ITemplateModel, IPurchaseO
         const newState: IPurchaseOrderFailureState = {
             $class: 'org.accordproject.docusignpofailure@0.2.0.PurchaseOrderFailureState',
             $identifier: state.$identifier,
-            pastFailures: updatedFailures.map(d => new Date(d)),
+            pastFailures: updatedFailures,
             nbPastFailures: nbFailures
         };
 
         const event: IPurchaseOrderPaymentEvent = {
             $class: 'org.accordproject.docusignpofailure@0.2.0.PurchaseOrderPaymentEvent',
-            $timestamp: new Date(),
+            $timestamp: now,
             penaltyAmount: monetary(penaltyAmount, currencyCode),
             description: `${data.buyerName} should be paid a penalty`
         };
@@ -242,7 +244,7 @@ class PurchaseOrderFailureLogic extends TemplateLogic<ITemplateModel, IPurchaseO
         return {
             result: {
                 $class: 'org.accordproject.docusignpofailure@0.2.0.PurchaseOrderFailureResponse',
-                $timestamp: new Date(),
+                $timestamp: now,
                 penaltyAmount: monetary(penaltyAmount, currencyCode)
             },
             state: newState,
