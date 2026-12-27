@@ -1,4 +1,8 @@
 {
-    "$class": "org.accordproject.safte.EquityFinancing",
-    "sharePrice": 3.00
+    "$class": "org.accordproject.safte@0.2.0.EquityFinancing",
+    "sharePrice": {
+        "$class": "org.accordproject.money@0.3.0.MonetaryAmount",
+        "doubleValue": 3.00,
+        "currencyCode": "USD"
+    }
 }

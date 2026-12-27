@@ -1,5 +1,8 @@
 {
-    "$class": "org.accordproject.installmentsale@0.1.0.ClosingPayment",
-    "amount": 3229.53,
-    "currencyCode": "EUR"
+    "$class": "org.accordproject.installmentsale@0.2.0.ClosingPayment",
+    "amount": {
+        "$class": "org.accordproject.money@0.3.0.MonetaryAmount",
+        "doubleValue": 3229.53,
+        "currencyCode": "EUR"
+    }
 }

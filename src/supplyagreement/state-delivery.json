@@ -1,9 +1,13 @@
 {
-    "$class": "org.accordproject.supplyagreement@0.1.0.AgreementState",
+    "$class": "org.accordproject.supplyagreement@0.2.0.AgreementState",
     "$identifier": "state-1",
     "paymentObligation": {
-        "$class": "org.accordproject.supplyagreement@0.1.0.PaymentObligationData",
-        "amount": 1577.2,
+        "$class": "org.accordproject.supplyagreement@0.2.0.PaymentObligationData",
+        "amount": {
+            "$class": "org.accordproject.money@0.3.0.MonetaryAmount",
+            "doubleValue": 1577.2,
+            "currencyCode": "USD"
+        },
         "party": "PETER"
     }
 }
