@@ -160,6 +160,28 @@ describe('template-engine render', () => {
     }
 });
 
+// Example requests and states
+
+describe('example request and state files', () => {
+    for (const { name, path: templatePath } of templateInfo) {
+        // Templates can ship extra examples next to request.json, such as
+        // request-purchase.json or state-delivery.json. The trigger tests only
+        // load request.json, so check here that every example still matches
+        // the template's model.
+        const files = readdirSync(templatePath).filter(file => /^(request|state).*\.json$/.test(file));
+        for (const file of files) {
+            it(`${name}/${file}`, async () => {
+                const template = await getTemplate(templatePath);
+                const data = JSON.parse(readFileSync(join(templatePath, file), 'utf8'));
+                expect(
+                    () => template.getSerializer().fromJSON(data),
+                    `${name}: ${file} does not deserialize against the template model`,
+                ).not.toThrow();
+            }, 30_000);
+        }
+    }
+});
+
 // Stateful
 describe.concurrent('template-engine init', () => {
     for (const { name, path: templatePath } of statefulLogicTemplates) {

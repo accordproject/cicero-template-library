@@ -1,4 +1,4 @@
 {
-    "$class": "org.accordproject.safte.DissolutionEvent",
+    "$class": "org.accordproject.safte@0.2.0.DissolutionEvent",
     "cause": "Went Shopping"
 }
