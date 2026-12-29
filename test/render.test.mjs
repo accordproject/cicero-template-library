@@ -156,6 +156,9 @@ describe('template-engine render', () => {
             const out = await proc.draft(data, 'markdown', {});
             expect(typeof out).toBe('string');
             expect(out.length).toBeGreaterThan(0);
+            // a resource URI in the text means sample.json has a relationship
+            // where the model declares a String
+            expect(out, `${name}: resource URI in the text`).not.toContain('resource:');
         }, 30_000);
     }
 });

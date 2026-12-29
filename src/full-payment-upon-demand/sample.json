@@ -1,7 +1,7 @@
 {
   "$class": "org.accordproject.fullpaymentupondemand@0.2.0.TemplateModel",
-  "buyer": "resource:org.accordproject.party@0.2.0.Party#Dan",
-  "seller": "resource:org.accordproject.party@0.2.0.Party#Jerome",
+  "buyer": "Dan",
+  "seller": "Jerome",
   "amount": {
     "$class": "org.accordproject.money@0.3.0.MonetaryAmount",
     "doubleValue": 3.14,
